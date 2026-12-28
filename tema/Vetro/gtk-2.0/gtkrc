@@ -1,0 +1,2 @@
+# Le poche applicazioni GTK 2 usano Adwaita scuro
+include "/usr/share/themes/Adwaita-dark/gtk-2.0/gtkrc"

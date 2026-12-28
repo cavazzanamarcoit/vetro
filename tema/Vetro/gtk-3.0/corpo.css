@@ -1,0 +1,155 @@
+/* Vetro per GTK 3: le regole. I colori li da chi importa questo file (gtk.css, o il
+ * pannello quando segue lo sfondo o passa alla versione chiara). */
+@define-color v_velo alpha(@v_luce, .09);
+@define-color v_filo alpha(@v_luce, .12);
+@define-color theme_bg_color @v_pieno;
+@define-color theme_fg_color @v_testo;
+@define-color theme_base_color @v_base;
+@define-color theme_text_color @v_testo;
+@define-color theme_selected_bg_color mix(@v_pieno, @v_accento, .30);
+@define-color theme_selected_fg_color @v_testo;
+@define-color insensitive_bg_color @v_pieno;
+@define-color insensitive_base_color @v_base;
+@define-color theme_unfocused_bg_color @v_pieno;
+@define-color theme_unfocused_fg_color @v_tenue;
+@define-color theme_unfocused_base_color @v_base;
+@define-color theme_unfocused_text_color @v_testo;
+@define-color theme_unfocused_selected_bg_color mix(@v_pieno, @v_accento, .20);
+@define-color theme_unfocused_selected_fg_color @v_testo;
+@define-color borders alpha(@v_luce, .10);
+@define-color unfocused_borders alpha(@v_luce, .07);
+@define-color link_color @v_accento;
+
+* { outline-color: alpha(@v_luce, .35); -gtk-outline-radius: 10px; }
+
+/* Superfici */
+window, .background, dialog, messagedialog { background-color: @v_pieno; color: @v_testo; }
+.view, iconview, treeview.view, textview text, list, .content-view { background-color: @v_base; color: @v_testo; }
+box, stack, viewport, scrolledwindow { border-color: @borders; }
+separator { background-color: alpha(@v_luce, .08); }
+paned > separator { background-color: alpha(@v_luce, .08); background-image: none; }
+frame > border { border-color: @borders; border-radius: 12px; }
+statusbar, .dim-label, label:disabled { color: @v_tenue; }
+
+/* Barre */
+headerbar, .titlebar:not(.background) {
+  background: @v_alto; border: none; border-bottom: 1px solid alpha(@v_luce, .07);
+  box-shadow: inset 0 1px alpha(@v_luce, .10); color: @v_testo; min-height: 38px; padding: 0 8px;
+}
+headerbar:backdrop { background: @v_pieno; color: @v_tenue; }
+window.csd decoration, .csd decoration { border-radius: 12px; box-shadow: 0 0 0 1px alpha(@v_luce, .10), 0 8px 24px alpha(black, .45); }
+window.csd headerbar { border-radius: 12px 12px 0 0; }
+window.maximized decoration, window.tiled decoration { border-radius: 0; }
+window.maximized headerbar, window.tiled headerbar { border-radius: 0; }
+menubar, .menubar, toolbar, .primary-toolbar { background-color: @v_pieno; background-image: none; border-color: transparent; box-shadow: none; }
+menubar > menuitem { padding: 5px 10px; border-radius: 9px; }
+menubar > menuitem:hover { background-color: alpha(@v_luce, .12); box-shadow: none; color: @v_testo; }
+
+/* Pulsanti: a pillola, come .raised */
+button {
+  background: alpha(@v_luce, .11); color: @v_testo; border: 1px solid transparent; border-radius: 99px;
+  box-shadow: none; text-shadow: none; -gtk-icon-shadow: none; padding: 5px 13px; transition: background 120ms;
+}
+button:hover { background: alpha(@v_luce, .20); }
+button:active, button:checked { background: alpha(@v_accento, .34); color: @v_testo; }
+button:disabled { background: alpha(@v_luce, .05); color: @insensitive_fg_color; }
+button:backdrop { background: alpha(@v_luce, .08); }
+button.flat, headerbar button.titlebutton, toolbar button, .path-bar button.flat { background: transparent; }
+button.flat:hover, headerbar button.titlebutton:hover, toolbar button:hover { background: alpha(@v_luce, .14); }
+button.flat:checked, toolbar button:checked { background: alpha(@v_luce, .18); }
+button.image-button, toolbar button { padding: 5px 8px; }
+button.suggested-action, button.default { background: @v_accento; color: @v_su_accento; }
+button.suggested-action:hover, button.default:hover { background: mix(@v_accento, @v_luce, .25); color: @v_su_accento; }
+button.destructive-action { background: #c8322f; color: white; }
+button.destructive-action:hover { background: #d9423e; }
+.linked > button { border-radius: 0; border-right-color: alpha(black, .25); }
+.linked > button:first-child { border-radius: 99px 0 0 99px; }
+.linked > button:last-child { border-radius: 0 99px 99px 0; border-right-color: transparent; }
+.linked > button:only-child { border-radius: 99px; }
+combobox button, combobox entry + button { border-radius: 12px; }
+modelbutton { border-radius: 9px; }
+
+/* Campi */
+entry, spinbutton:not(.vertical) {
+  background: alpha(@v_luce, .09); color: @v_testo; border: 1px solid alpha(@v_luce, .16); border-radius: 12px; box-shadow: none;
+}
+entry:focus, spinbutton:focus { border-color: @v_accento; box-shadow: none; }
+entry:disabled { background: alpha(@v_luce, .04); color: @insensitive_fg_color; }
+spinbutton entry { background: transparent; border: none; }
+spinbutton button { background: transparent; border: none; border-radius: 9px; padding: 2px 8px; }
+entry selection, textview text selection, label selection { background-color: alpha(@v_accento, .38); color: @v_testo; }
+
+/* Elenchi e selezioni */
+row { border-radius: 10px; }
+row:hover, treeview.view:hover { background-color: alpha(@v_luce, .06); }
+row:selected, treeview.view:selected, iconview:selected, .view:selected, .view:selected:focus, treeview.view:selected:focus {
+  background-color: alpha(@v_accento, .26); color: @v_testo;
+}
+treeview.view header button { background: @v_pieno; border-radius: 0; color: @v_tenue; font-weight: 600; padding: 4px 8px; border: none; }
+treeview.view header button:hover { color: @v_testo; }
+.sidebar, .sidebar .view, placessidebar, placessidebar list { background-color: @v_pieno; }
+.sidebar .view:selected { background-color: alpha(@v_accento, .26); }
+
+/* Schede */
+notebook > header { background: @v_pieno; border-color: @borders; }
+notebook > header > tabs > tab { color: @v_tenue; padding: 5px 13px; border: none; border-radius: 10px; margin: 4px 2px; background: transparent; box-shadow: none; }
+notebook > header > tabs > tab:hover { color: @v_testo; background: alpha(@v_luce, .08); box-shadow: none; }
+notebook > header > tabs > tab:checked { color: @v_testo; background: alpha(@v_luce, .16); box-shadow: none; }
+notebook > header.top > tabs > tab, notebook > header.bottom > tabs > tab, notebook > header.left > tabs > tab, notebook > header.right > tabs > tab,
+notebook > header.top > tabs > tab:hover, notebook > header.top > tabs > tab:checked, notebook > header.left > tabs > tab:checked { box-shadow: none; border: none; }
+notebook > stack:not(:only-child) { background-color: @v_pieno; }
+
+/* Menu e finestrelle */
+menu, .menu, .context-menu { background-color: @v_foglio; color: @v_testo; border: 1px solid @v_filo; border-radius: 12px; padding: 5px; }
+.csd menu, .csd .menu, .csd .context-menu { border: none; }
+menu menuitem, .menu menuitem { border-radius: 8px; padding: 5px 9px; }
+menu menuitem:hover, .menu menuitem:hover { background-color: alpha(@v_luce, .13); color: @v_testo; }
+popover.background { background-color: @v_foglio; border: 1px solid @v_filo; border-radius: 14px; box-shadow: 0 10px 26px alpha(black, .4); }
+tooltip.background, tooltip { background-color: @v_alto; border: none; border-radius: 10px; box-shadow: inset 0 0 0 1px @v_filo; }
+tooltip decoration, tooltip.csd decoration { background: transparent; border: none; box-shadow: none; }
+tooltip * { background-color: transparent; }
+
+/* Comandi */
+switch { background: alpha(@v_luce, .16); border: none; border-radius: 99px; color: transparent; }
+switch:checked { background: @v_accento; }
+switch slider { background: @v_manopola; border: none; border-radius: 99px; box-shadow: none; }
+switch:checked slider { background: @v_su_accento; }
+switch:checked > slider, switch:checked > slider:backdrop, switch > slider:backdrop { border: none; border-color: transparent; box-shadow: none; }
+scale slider:backdrop { background: @v_manopola; border: none; box-shadow: 0 1px 4px alpha(black, .35); }
+check, radio { background: alpha(@v_luce, .10); border: 1px solid alpha(@v_luce, .28); box-shadow: none; color: transparent; }
+check:checked, radio:checked, check:indeterminate { background: @v_accento; border-color: @v_accento; color: @v_su_accento; }
+scale trough, progressbar trough, levelbar trough { background: alpha(@v_luce, .18); border: none; border-radius: 9px; }
+scale highlight, progressbar progress, levelbar block.filled { background: @v_accento; border: none; border-radius: 9px; }
+scale.horizontal trough { min-height: 5px; } scale.vertical trough { min-width: 5px; }
+scale slider { background: @v_manopola; min-width: 16px; min-height: 16px; margin: -6px; border: none; box-shadow: 0 1px 4px alpha(black, .5); }
+scrollbar { background-color: transparent; border: none; }
+scrollbar slider { background-color: alpha(@v_luce, .28); border-radius: 9px; }
+scrollbar slider:hover { background-color: alpha(@v_luce, .42); }
+spinner { color: @v_testo; }
+infobar > revealer > box { border-radius: 12px; }
+
+/* Notifiche di XFCE */
+#XfceNotifyWindow { background-color: @v_alto; border: 1px solid @v_filo; border-radius: 14px; padding: 10px; color: @v_testo; }
+#XfceNotifyWindow label { color: @v_tenue; }
+#XfceNotifyWindow label#summary { color: @v_testo; font-weight: 600; }
+
+.inline-toolbar, .inline-toolbar:backdrop { background: @v_pieno; border-color: @borders; }
+
+/* Finestre non attive: Adwaita userebbe i propri grigi */
+window:backdrop, .background:backdrop, dialog:backdrop, menubar:backdrop, .menubar:backdrop, toolbar:backdrop, .primary-toolbar:backdrop,
+notebook > header:backdrop, notebook > stack:not(:only-child):backdrop, .sidebar:backdrop, placessidebar:backdrop, placessidebar list:backdrop, .sidebar .view:backdrop {
+  background-color: @v_pieno; background-image: none; border-color: transparent; color: @v_tenue;
+}
+.view:backdrop, iconview:backdrop, treeview.view:backdrop, textview text:backdrop, list:backdrop, .content-view:backdrop { background-color: @v_base; color: @v_testo; }
+row:selected:backdrop, row.activatable:selected:backdrop, treeview.view:selected:backdrop, iconview:selected:backdrop, .view:selected:backdrop { background-color: alpha(@v_luce, .12); color: @v_testo; }
+notebook > header > tabs > tab:backdrop { color: @v_tenue; background: transparent; }
+notebook > header > tabs > tab:checked:backdrop { color: @v_testo; background: alpha(@v_luce, .10); }
+button:backdrop, button.text-button:backdrop { background: alpha(@v_luce, .08); color: @v_tenue; border-color: transparent; }
+button.flat:backdrop, toolbar button:backdrop, scrollbar button:backdrop, .path-bar button:backdrop { background: transparent; }
+switch:backdrop { background: alpha(@v_luce, .12); }
+switch:checked, switch:checked:backdrop { background: @v_accento; border-color: transparent; }
+check:checked:backdrop, radio:checked:backdrop { background: mix(@v_accento, @v_pieno, .3); color: @v_su_accento; }
+entry:backdrop, spinbutton:not(.vertical):backdrop { background: alpha(@v_luce, .06); border-color: alpha(@v_luce, .10); color: @v_tenue; }
+scale highlight:backdrop, progressbar progress:backdrop { background: mix(@v_accento, @v_pieno, .3); }
+frame > border:backdrop, separator:backdrop, scrolledwindow:backdrop { border-color: alpha(@v_luce, .07); }
+row.activatable:selected:hover, row.activatable:selected:active { background-color: alpha(@v_luce, .20); color: @v_testo; }

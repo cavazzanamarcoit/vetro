@@ -1,0 +1,20 @@
+/* Vetro per GTK 3: parte da Adwaita scuro e applica i valori di vetro.css.
+ * Questa e la versione di base; quelle con l'accento dello sfondo o chiare le
+ * scrive il pannello in Vetro-A e Vetro-B, che importano lo stesso corpo. */
+@import url("resource:///org/gtk/libgtk/theme/Adwaita/gtk-contained-dark.css");
+@import url("corpo.css");
+@import url("prontezza.css");
+
+@define-color v_luce #ffffff;
+@define-color v_fondo #0f1013;
+@define-color v_base #15161a;
+@define-color v_pieno #1d1e23;
+@define-color v_alto #24252b;
+@define-color v_foglio #1e1f25;
+@define-color v_testo #f5f4f2;
+@define-color v_tenue #b9b7be;
+@define-color v_manopola #ffffff;
+@define-color v_accento #f5f4f2;
+@define-color v_su_accento #121317;
+@define-color insensitive_fg_color #7d7b82;
+@define-color error_color #c8322f;

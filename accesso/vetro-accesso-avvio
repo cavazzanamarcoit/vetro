@@ -1,0 +1,19 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-only
+# Apre la schermata di accesso Vetro. Se si chiude con un errore, passa a quella di prima:
+# non si resta mai senza un modo per entrare.
+P=
+trap '[ -n "$P" ] && kill "$P" 2>/dev/null; exit 0' TERM INT HUP
+"${VETRO_ACCESSO:-/usr/local/lib/vetro/vetro-accesso}" & P=$!
+wait $P; s=$?
+[ $s -eq 0 ] && exit 0
+echo "vetro-accesso si è chiuso con errore $s: apro la schermata di riserva" >&2
+while read -r g; do
+  [ -n "$g" ] && command -v "${g%% *}" >/dev/null || continue
+  $g </dev/null & P=$!; wait $P; exit $?
+done <<R
+${VETRO_RISERVA:-$(cat /etc/vetro/riserva 2>/dev/null)}
+slick-greeter
+lightdm-gtk-greeter
+R
+exit 1

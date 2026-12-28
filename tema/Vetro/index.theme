@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Vetro
+Comment=Scuro e traslucido, dai colori di vetro.css
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=Vetro
+MetacityTheme=Vetro

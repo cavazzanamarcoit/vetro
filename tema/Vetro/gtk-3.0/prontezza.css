@@ -1,0 +1,2 @@
+/* Scritto da vetro-pannello: Impostazioni Vetro > Aspetto > Tempo di risposta */
+*:not(#v):not(switch):not(slider):not(progress):not(trough):not(scrollbar):not(spinner) { transition-duration: 0ms; }

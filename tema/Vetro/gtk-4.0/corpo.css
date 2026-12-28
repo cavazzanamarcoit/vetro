@@ -1,0 +1,14 @@
+/* Vetro per GTK 4: le regole; i colori li da chi importa questo file */
+@define-color theme_bg_color @v_pieno;
+@define-color theme_fg_color @v_testo;
+@define-color theme_base_color @v_base;
+@define-color theme_text_color @v_testo;
+@define-color theme_selected_bg_color mix(@v_pieno, @v_accento, .30);
+@define-color theme_selected_fg_color @v_testo;
+window { background-color: @v_pieno; color: @v_testo; }
+.view, textview text, list { background-color: @v_base; color: @v_testo; }
+headerbar { background: @v_alto; }
+button { border-radius: 99px; }
+entry { border-radius: 12px; }
+switch:checked { background: @v_accento; }
+button.suggested-action { background: @v_accento; color: @v_su_accento; }
