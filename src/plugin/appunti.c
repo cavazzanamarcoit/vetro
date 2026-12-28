@@ -191,8 +191,8 @@ static void avuti_archivi(GtkClipboard *c, GtkSelectionData *s, gpointer x)
     g_free(a);
 }
 /* La miniatura si prepara in un altro filo: una schermata grande non deve fermare il pannello */
-#define MINI_L 330
-#define MINI_A 84
+#define MINI_L vetro_px(330)
+#define MINI_A vetro_px(84)
 typedef struct { GBytes *b; GdkPixbuf *p, *mini; int scala, l, a; guint giro; } Foto;
 static void foto_via(gpointer x) { Foto *f = x; if (f->b) g_bytes_unref(f->b); if (f->p) g_object_unref(f->p); if (f->mini) g_object_unref(f->mini); g_free(f); }
 static void misure(GdkPixbufLoader *q, int l, int a, gpointer x)
@@ -359,7 +359,7 @@ static void su_svuota(GtkWidget *b, App *p)
 static void su_riga(GtkListBox *l, GtkListBoxRow *r, App *p) { (void)l; scegli(p, r, FALSE); }
 static GtkWidget *tastino(const char *icona, const char *sugg, GCallback f, App *p)
 {
-    GtkWidget *b = gtk_button_new_from_icon_name(icona, GTK_ICON_SIZE_MENU); gtk_image_set_pixel_size(GTK_IMAGE(gtk_button_get_image(GTK_BUTTON(b))), 14); gtk_widget_set_can_focus(b, FALSE); gtk_widget_set_valign(b, GTK_ALIGN_CENTER); gtk_widget_set_tooltip_text(b, sugg); classe(b, "stella"); g_signal_connect(b, "clicked", f, p); return b;
+    GtkWidget *b = gtk_button_new_from_icon_name(icona, GTK_ICON_SIZE_MENU); gtk_image_set_pixel_size(GTK_IMAGE(gtk_button_get_image(GTK_BUTTON(b))), vetro_px(14)); gtk_widget_set_can_focus(b, FALSE); gtk_widget_set_valign(b, GTK_ALIGN_CENTER); gtk_widget_set_tooltip_text(b, sugg); classe(b, "stella"); g_signal_connect(b, "clicked", f, p); return b;
 }
 static GtkWidget *riga(App *p, Voce *v)
 {
@@ -407,7 +407,7 @@ static void apri(GtkWidget *b)
         if (inc_id) return;
         inc.w = finestra_attiva(); gtk_entry_set_text(GTK_ENTRY(p->cerca), ""); riempi(p, NULL);
         GdkRectangle m; int h; gdk_monitor_get_workarea(gdk_display_get_monitor_at_window(gtk_widget_get_display(b), gtk_widget_get_window(b)), &m);
-        gtk_widget_get_preferred_height_for_width(p->lista, 396, NULL, &h); gtk_widget_set_size_request(p->sw, MIN(396, m.width - 60), CLAMP(h + 4, 150, MAX(150, MIN(460, m.height - 170))));      /* alto quanto serve */
+        gtk_widget_get_preferred_height_for_width(p->lista, vetro_px(396), NULL, &h); gtk_widget_set_size_request(p->sw, MIN(vetro_px(396), m.width - 60), CLAMP(h + 4, 150, MAX(150, MIN(vetro_px(460), m.height - 170))));      /* alto quanto serve */
         gtk_adjustment_set_value(gtk_scrolled_window_get_vadjustment(GTK_SCROLLED_WINDOW(p->sw)), 0); gtk_widget_grab_focus(p->cerca);
     }
     vetro_popup_alterna(p->pop);

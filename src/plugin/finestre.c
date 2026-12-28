@@ -77,7 +77,7 @@ static void mini_mostra(Fin *f)
         gtk_widget_set_app_paintable(f->mini, TRUE); classe(f->mini, "vetro-popup"); classe(x, "vetro-foglio"); gtk_window_set_title(GTK_WINDOW(f->mini), "vetro-miniatura"); gtk_window_set_type_hint(GTK_WINDOW(f->mini), GDK_WINDOW_TYPE_HINT_TOOLTIP); gtk_window_set_resizable(GTK_WINDOW(f->mini), FALSE); f->mdis = gtk_drawing_area_new(); f->mtit = scritta("", "forte"); gtk_label_set_max_width_chars(GTK_LABEL(f->mtit), 12);
         metti_in(t, f->mtit, TRUE); metti_in(t, k, FALSE); metti_in(x, t, FALSE); metti_in(x, f->mdis, FALSE); gtk_container_add(GTK_CONTAINER(f->mini), x); gtk_widget_add_events(f->mini, GDK_ENTER_NOTIFY_MASK | GDK_LEAVE_NOTIFY_MASK | GDK_BUTTON_PRESS_MASK);
         g_signal_connect(f->mdis, "draw", G_CALLBACK(disegna_mini), f); g_signal_connect(f->mini, "enter-notify-event", G_CALLBACK(mini_passa), f); g_signal_connect(f->mini, "leave-notify-event", G_CALLBACK(mini_passa), f); g_signal_connect(f->mini, "button-press-event", G_CALLBACK(mini_clic), f); g_signal_connect(k, "clicked", G_CALLBACK(mini_chiudi), f); gtk_widget_show_all(x); }
-    int sc = gtk_widget_get_scale_factor(f->mini), l = 240, a = 150, x, y; cairo_surface_t *m = mini_ricorda(v->w); if (m) { double iw = cairo_image_surface_get_width(m), ih = cairo_image_surface_get_height(m), k = MIN(1. / sc, MIN(260 / iw, 190 / ih)); l = MAX(150, (int)(iw * k)); a = MAX(60, (int)(ih * k)); }
+    int sc = gtk_widget_get_scale_factor(f->mini), l = vetro_px(240), a = vetro_px(150), x, y; cairo_surface_t *m = mini_ricorda(v->w); if (m) { double iw = cairo_image_surface_get_width(m), ih = cairo_image_surface_get_height(m), k = MIN(1. / sc, MIN(vetro_px(260) / iw, vetro_px(190) / ih)); l = MAX(150, (int)(iw * k)); a = MAX(60, (int)(ih * k)); }
     gtk_widget_set_size_request(f->mdis, l, a); gtk_label_set_text(GTK_LABEL(f->mtit), wnck_window_get_name(v->w)); gtk_widget_realize(f->mini); GtkRequisition r; gtk_widget_get_preferred_size(f->mini, NULL, &r);
     GtkAllocation q, tq; GtkWidget *top = gtk_widget_get_toplevel(v->b); int tx, ty, bx = 0, by = 0; gtk_widget_get_allocation(v->b, &q); gtk_widget_get_allocation(top, &tq); gdk_window_get_origin(gtk_widget_get_window(top), &tx, &ty); gtk_widget_translate_coordinates(v->b, top, 0, 0, &bx, &by);
     GdkRectangle mo; gdk_monitor_get_geometry(gdk_display_get_monitor_at_window(gtk_widget_get_display(v->b), gtk_widget_get_window(top)), &mo); x = tx + bx + (q.width - r.width) / 2; y = ty + by + (q.height - r.height) / 2;
@@ -234,6 +234,8 @@ static gboolean stati(gpointer p)
 }
 
 static gboolean vetro_scuro_su(const GdkRGBA *k) { return .3 * k->red + .59 * k->green + .11 * k->blue < .45; }      /* accento della versione chiara: sul fondo scuro non si vedrebbe */
+/* Panoramica e Alt+Tab sono disegnate a mano: le misure qui sotto valgono al 100 % e si ingrandiscono tutte insieme */
+#define INGR (vetro_px(1000) / 1000.)
 /* ---------- panoramica ---------- */
 typedef struct { WnckWindow *w; cairo_surface_t *m; double x, y, l, a; gboolean si; } Tess;
 static struct { GtkWidget *fin, *dis; Fin *f; Tess *t; int n, visti, scelta, sopra; GString *cerca; WnckScreen *s; } pan;
@@ -242,7 +244,7 @@ static void pan_via(void)
     if (!pan.fin) return; g_signal_handlers_disconnect_by_data(pan.s, &pan); GtkWidget *f = pan.fin; pan.fin = NULL; gtk_widget_destroy(f);
     for (int i = 0; i < pan.n; i++) { if (pan.t[i].m) cairo_surface_destroy(pan.t[i].m); g_object_unref(pan.t[i].w); } g_free(pan.t); pan.t = NULL; pan.n = 0; g_string_free(pan.cerca, TRUE);
 }
-static void pan_misure(double *L, double *A) { *L = gtk_widget_get_allocated_width(pan.dis); *A = gtk_widget_get_allocated_height(pan.dis); }
+static void pan_misure(double *L, double *A) { *L = gtk_widget_get_allocated_width(pan.dis) / INGR; *A = gtk_widget_get_allocated_height(pan.dis) / INGR; }
 static void pan_disponi(void)
 {
     double L, A, w, h, best = 0; int n = 0, col = 1; pan_misure(&L, &A); char *q = g_utf8_casefold(pan.cerca->str, -1);
@@ -259,7 +261,7 @@ static void pan_testo(cairo_t *c, const char *t, double x, double y, double l, i
 }
 static gboolean pan_disegna(GtkWidget *w, cairo_t *c, gpointer x)
 {
-    (void)x; double L, A; pan_misure(&L, &A); int sc = gtk_widget_get_scale_factor(w); WnckWorkspace *ora = wnck_screen_get_active_workspace(pan.s); pan_disponi();
+    (void)x; double L, A; pan_misure(&L, &A); cairo_scale(c, INGR, INGR); int sc = gtk_widget_get_scale_factor(w); WnckWorkspace *ora = wnck_screen_get_active_workspace(pan.s); pan_disponi();
     pan_testo(c, pan.cerca->len ? pan.cerca->str : T("Scrivi per cercare fra le finestre", "Type to search the windows"), L * .1, 40, L * .8, 22, pan.cerca->len > 0, pan.cerca->len ? 1 : .55, TRUE); if (!pan.visti) pan_testo(c, pan.n ? T("Nessuna finestra con questo nome", "No window with this name") : T("Nessuna finestra aperta", "No open windows"), L * .1, A / 2, L * .8, 17, FALSE, .7, TRUE);
     for (int i = 0; i < pan.n; i++) {
         Tess *t = &pan.t[i]; if (!t->si) continue; gboolean s = i == pan.scelta; if (s || i == pan.sopra) { tondo(c, t->x - 9, t->y - 9, t->l + 18, t->a + 50, 15); cairo_set_source_rgba(c, 1, 1, 1, s ? .17 : .08); cairo_fill(c); }
@@ -270,13 +272,13 @@ static gboolean pan_disegna(GtkWidget *w, cairo_t *c, gpointer x)
     }
     return TRUE;
 }
-static int pan_a(double x, double y) { for (int i = 0; i < pan.n; i++) { Tess *t = &pan.t[i]; if (t->si && x >= t->x - 9 && y >= t->y - 9 && x < t->x + t->l + 9 && y < t->y + t->a + 41) return i; } return -1; }
+static int pan_a(double x, double y) { x /= INGR; y /= INGR; for (int i = 0; i < pan.n; i++) { Tess *t = &pan.t[i]; if (t->si && x >= t->x - 9 && y >= t->y - 9 && x < t->x + t->l + 9 && y < t->y + t->a + 41) return i; } return -1; }
 static void pan_attiva(int i, guint32 t) { if (i < 0 || i >= pan.n) return; WnckWindow *w = g_object_ref(pan.t[i].w); attiva(pan.f, w, t); pan_via(); g_object_unref(w);      /* prima il fuoco, poi si chiude: al contrario xfwm4 ne sceglierebbe un'altra */ }
 static gboolean pan_muovi(GtkWidget *w, GdkEventMotion *e, gpointer x) { (void)w; (void)x; int i = pan_a(e->x, e->y); if (i != pan.sopra) { pan.sopra = i; gtk_widget_queue_draw(pan.dis); } return TRUE; }
 static gboolean pan_clic(GtkWidget *w, GdkEventButton *e, gpointer x)
 {
     (void)w; (void)x; if (e->type != GDK_BUTTON_PRESS) return TRUE; int i = pan_a(e->x, e->y); if (i < 0) { pan_via(); return TRUE; } Tess *t = &pan.t[i];
-    if (e->button == 2 || (e->button == 1 && hypot(e->x - (t->x + t->l - 15), e->y - (t->y + 15)) < 14)) wnck_window_close(t->w, e->time); else if (e->button == 1) pan_attiva(i, e->time); return TRUE;
+    if (e->button == 2 || (e->button == 1 && hypot(e->x / INGR - (t->x + t->l - 15), e->y / INGR - (t->y + 15)) < 14)) wnck_window_close(t->w, e->time); else if (e->button == 1) pan_attiva(i, e->time); return TRUE;
 }
 static void pan_sposta(int dx, int dy)      /* la piu vicina in quella direzione; in fondo alla riga si va a capo */
 {
@@ -308,7 +310,7 @@ static void panoramica(GtkWidget *b)
     if (pan.fin) { pan_via(); return; }
     Fin *f = g_object_get_data(G_OBJECT(b), "fin"); GdkDisplay *d = gtk_widget_get_display(b); mini_via(f); pan.f = f; pan.s = f->s; pan.scelta = pan.sopra = -1; pan.cerca = g_string_new(NULL); int px, py; gdk_device_get_position(gdk_seat_get_pointer(gdk_display_get_default_seat(d)), NULL, &px, &py); GdkMonitor *mo = gdk_display_get_monitor_at_point(d, px, py); GdkRectangle g; gdk_monitor_get_geometry(mo, &g); int sc = gdk_monitor_get_scale_factor(mo);
     WnckWorkspace *ora = wnck_screen_get_active_workspace(f->s); GList *l = wnck_screen_get_windows_stacked(f->s), *v = NULL; for (GList *i = l; i; i = i->next) { WnckWindowType t = wnck_window_get_window_type(i->data); if (!wnck_window_is_skip_tasklist(i->data) && t != WNCK_WINDOW_DESKTOP && t != WNCK_WINDOW_DOCK) { v = g_list_prepend(v, i->data); pan.n++; } }      /* la piu recente per prima */
-    pan.t = g_new0(Tess, pan.n + 1); int k = 0; for (int giro = 0; giro < 2; giro++) for (GList *i = v; i; i = i->next) { WnckWorkspace *z = wnck_window_get_workspace(i->data); if ((!z || z == ora) != !giro) continue; Tess *t = &pan.t[k++]; t->w = g_object_ref(i->data); if (!wnck_window_is_minimized(t->w)) t->m = miniatura(t->w, MIN(560, g.width) * sc, 350 * sc); if (!t->m && (t->m = mini_ultima(t->w))) cairo_surface_reference(t->m); } g_list_free(v);
+    pan.t = g_new0(Tess, pan.n + 1); int k = 0; for (int giro = 0; giro < 2; giro++) for (GList *i = v; i; i = i->next) { WnckWorkspace *z = wnck_window_get_workspace(i->data); if ((!z || z == ora) != !giro) continue; Tess *t = &pan.t[k++]; t->w = g_object_ref(i->data); if (!wnck_window_is_minimized(t->w)) t->m = miniatura(t->w, MIN(vetro_px(560), g.width) * sc, vetro_px(350) * sc); if (!t->m && (t->m = mini_ultima(t->w))) cairo_surface_reference(t->m); } g_list_free(v);
     if (pan.n > 1 && pan.t[0].w == wnck_screen_get_active_window(f->s)) pan.scelta = 1;      /* Invio subito: torna alla finestra di prima */
     pan.fin = gtk_window_new(GTK_WINDOW_TOPLEVEL); GtkWindow *w = GTK_WINDOW(pan.fin); GdkVisual *vi = gdk_screen_get_rgba_visual(gtk_widget_get_screen(b)); if (vi) gtk_widget_set_visual(pan.fin, vi); gtk_window_set_title(w, "vetro-panoramica"); gtk_window_set_decorated(w, FALSE); gtk_window_set_skip_taskbar_hint(w, TRUE); gtk_window_set_skip_pager_hint(w, TRUE); gtk_window_set_keep_above(w, TRUE); classe(pan.fin, "panoramica");
     gtk_window_set_default_size(w, g.width, g.height); gtk_window_move(w, g.x, g.y); gtk_window_stick(w); gtk_window_fullscreen(w); pan.dis = gtk_drawing_area_new(); gtk_container_add(GTK_CONTAINER(pan.fin), pan.dis); gtk_widget_add_events(pan.dis, GDK_POINTER_MOTION_MASK | GDK_BUTTON_PRESS_MASK);
@@ -332,7 +334,7 @@ static void alt_vai(void) { if (alt.scelta >= 0 && alt.scelta < alt.n) { WnckWin
 static void alt_passo(int d) { if (alt.n) { alt.scelta = ((alt.scelta + d) % alt.n + alt.n) % alt.n; alt_mostra(); } }
 static gboolean alt_disegna(GtkWidget *w, cairo_t *c, gpointer x)
 {
-    (void)x; double L = alt.L, A = alt.A; int sc = gtk_widget_get_scale_factor(w); GdkRGBA ac = { .96, .96, .95, 1 }; gtk_style_context_lookup_color(gtk_widget_get_style_context(w), "vetro_accento", &ac); if (vetro_scuro_su(&ac)) ac = (GdkRGBA){ .96, .96, .95, 1 };
+    (void)x; double L = alt.L, A = alt.A; cairo_scale(c, INGR, INGR); int sc = gtk_widget_get_scale_factor(w); GdkRGBA ac = { .96, .96, .95, 1 }; gtk_style_context_lookup_color(gtk_widget_get_style_context(w), "vetro_accento", &ac); if (vetro_scuro_su(&ac)) ac = (GdkRGBA){ .96, .96, .95, 1 };
     tondo(c, .5, .5, L - 1, A - 1, 18); cairo_set_source_rgba(c, .06, .062, .08, .93); cairo_fill_preserve(c); cairo_set_source_rgba(c, 1, 1, 1, .13); cairo_set_line_width(c, 1); cairo_stroke(c); GtkWidget *prima = pan.dis; pan.dis = w;
     for (int i = 0; i < alt.n; i++) { Tess *t = &alt.t[i]; gboolean s = i == alt.scelta; if (s) { tondo(c, t->x - 8, t->y - 8, t->l + 16, t->a + 42, 13); cairo_set_source_rgba(c, ac.red, ac.green, ac.blue, .2); cairo_fill_preserve(c); cairo_set_source_rgba(c, ac.red, ac.green, ac.blue, .85); cairo_set_line_width(c, 2); cairo_stroke(c); }
         dipingi(c, t->w, t->m, t->x, t->y, t->l, t->a, sc); GdkPixbuf *ic = wnck_window_get_mini_icon(t->w); double tx = t->x + 2; if (ic) { gdk_cairo_set_source_pixbuf(c, ic, tx, t->y + t->a + 10); cairo_paint(c); tx += gdk_pixbuf_get_width(ic) + 6; } pan_testo(c, wnck_window_get_name(t->w), tx, t->y + t->a + 8, t->x + t->l - tx, 13, s, s ? 1 : wnck_window_is_minimized(t->w) ? .5 : .8, FALSE); }
@@ -343,7 +345,7 @@ static gboolean alt_tasto(GtkWidget *w, GdkEventKey *e, gpointer x)
     (void)w; (void)x; guint k = e->keyval; if (e->type == GDK_KEY_RELEASE) { if (e->is_modifier && k != GDK_KEY_Shift_L && k != GDK_KEY_Shift_R) alt_vai(); return TRUE; }
     if (k == GDK_KEY_Escape) alt_via(); else if (k == GDK_KEY_Return) alt_vai(); else if (k == GDK_KEY_ISO_Left_Tab || (k == GDK_KEY_Tab && e->state & GDK_SHIFT_MASK) || k == GDK_KEY_Left || k == GDK_KEY_Up) alt_passo(-1); else if (k == GDK_KEY_Tab || k == GDK_KEY_Right || k == GDK_KEY_Down) alt_passo(1); else if (k == GDK_KEY_Delete || k == GDK_KEY_q) { if (alt.scelta >= 0 && alt.scelta < alt.n) wnck_window_close(alt.t[alt.scelta].w, e->time); } return TRUE;
 }
-static int alt_a(double x, double y) { for (int i = 0; i < alt.n; i++) { Tess *t = &alt.t[i]; if (x >= t->x - 8 && y >= t->y - 8 && x < t->x + t->l + 8 && y < t->y + t->a + 34) return i; } return -1; }
+static int alt_a(double x, double y) { x /= INGR; y /= INGR; for (int i = 0; i < alt.n; i++) { Tess *t = &alt.t[i]; if (x >= t->x - 8 && y >= t->y - 8 && x < t->x + t->l + 8 && y < t->y + t->a + 34) return i; } return -1; }
 static gboolean alt_mouse(GtkWidget *w, GdkEvent *e, gpointer x)
 {
     (void)w; (void)x; static double px, py; if (e->type == GDK_MOTION_NOTIFY) { gboolean mosso = px != e->motion.x_root || py != e->motion.y_root; px = e->motion.x_root; py = e->motion.y_root; int i = alt_a(e->motion.x, e->motion.y); if (mosso && i >= 0 && i != alt.scelta) { alt.scelta = i; alt_mostra(); } } else if (e->type == GDK_BUTTON_PRESS) { int i = alt_a(e->button.x, e->button.y); if (i >= 0) { alt.scelta = i; alt_vai(); } } return TRUE;
@@ -351,9 +353,9 @@ static gboolean alt_mouse(GtkWidget *w, GdkEvent *e, gpointer x)
 static void alt_disponi(void)
 {
     GdkDisplay *d = gdk_display_get_default(); int px, py; GdkRectangle g; gdk_device_get_position(gdk_seat_get_pointer(gdk_display_get_default_seat(d)), NULL, &px, &py); gdk_monitor_get_geometry(gdk_display_get_monitor_at_point(d, px, py), &g); int n = MAX(1, alt.n), righe = 1, col = n; double l = 232, sp = 24;
-    while (righe < 4 && (l = MIN(232, (g.width * .92 - 44 - sp * (col - 1)) / col)) < 150) { righe++; col = (n + righe - 1) / righe; } l = MAX(l, 60); double a = l / 1.6; alt.L = 44 + col * l + (col - 1) * sp; alt.A = 40 + righe * (a + 28) + (righe - 1) * 22;
+    while (righe < 4 && (l = MIN(232, (g.width / INGR * .92 - 44 - sp * (col - 1)) / col)) < 150) { righe++; col = (n + righe - 1) / righe; } l = MAX(l, 60); double a = l / 1.6; alt.L = 44 + col * l + (col - 1) * sp; alt.A = 40 + righe * (a + 28) + (righe - 1) * 22;
     for (int i = 0; i < alt.n; i++) { Tess *t = &alt.t[i]; int cr = i / col, inr = MIN(col, alt.n - cr * col); t->x = (alt.L - inr * l - (inr - 1) * sp) / 2 + (i % col) * (l + sp); t->y = 22 + cr * (a + 50); t->l = l; t->a = a; }
-    if (alt.fin) { gtk_widget_set_size_request(alt.dis, (int)alt.L, (int)alt.A); gtk_window_resize(GTK_WINDOW(alt.fin), (int)alt.L, (int)alt.A); gtk_window_move(GTK_WINDOW(alt.fin), g.x + (g.width - (int)alt.L) / 2, g.y + (g.height - (int)alt.A) / 2); alt_mostra(); }
+    if (alt.fin) { int L = (int)ceil(alt.L * INGR), A = (int)ceil(alt.A * INGR); gtk_widget_set_size_request(alt.dis, L, A); gtk_window_resize(GTK_WINDOW(alt.fin), L, A); gtk_window_move(GTK_WINDOW(alt.fin), g.x + (g.width - L) / 2, g.y + (g.height - A) / 2); alt_mostra(); }
 }
 static void alt_chiusa(WnckScreen *s, WnckWindow *w, gpointer x)
 {
@@ -371,7 +373,7 @@ static void alt_apri(GtkWidget *b, int verso)
     for (GList *i = l; i; i = i->next) { WnckWindowType t = wnck_window_get_window_type(i->data); if (wnck_window_is_skip_tasklist(i->data) || t == WNCK_WINDOW_DESKTOP || t == WNCK_WINDOW_DOCK || (!f->tutti && ora && !wnck_window_is_on_workspace(i->data, ora))) continue; if (wnck_window_is_minimized(i->data)) rid = g_list_prepend(rid, i->data); else v = g_list_prepend(v, i->data); } v = g_list_concat(v, rid);      /* le ridotte in fondo */
     alt.n = g_list_length(v); if (!alt.n) return; alt.f = f; alt.t = g_new0(Tess, alt.n + 1); int k = 0; for (GList *i = v; i; i = i->next) alt.t[k++].w = g_object_ref(i->data); g_list_free(v); g_signal_connect(f->s, "window-closed", G_CALLBACK(alt_chiusa), &alt); alt.scelta = alt.t[0].w == wnck_screen_get_active_window(f->s) ? 0 : verso > 0 ? -1 : 0; alt_passo(verso);
     if (!modificatori()) { alt_vai(); return; }      /* tocco veloce: si cambia e basta, senza far lampeggiare nulla */
-    alt_disponi(); int sc = gtk_widget_get_scale_factor(b); for (int i = 0; i < alt.n; i++) { Tess *t = &alt.t[i]; if (!wnck_window_is_minimized(t->w)) t->m = miniatura(t->w, (int)t->l * sc, (int)t->a * sc); if (!t->m && (t->m = mini_ultima(t->w))) cairo_surface_reference(t->m); }
+    alt_disponi(); int sc = gtk_widget_get_scale_factor(b); for (int i = 0; i < alt.n; i++) { Tess *t = &alt.t[i]; if (!wnck_window_is_minimized(t->w)) t->m = miniatura(t->w, vetro_px((int)t->l) * sc, vetro_px((int)t->a) * sc); if (!t->m && (t->m = mini_ultima(t->w))) cairo_surface_reference(t->m); }
     alt.fin = gtk_window_new(GTK_WINDOW_POPUP); GdkVisual *vi = gdk_screen_get_rgba_visual(gtk_widget_get_screen(b)); if (vi) gtk_widget_set_visual(alt.fin, vi); gtk_widget_set_app_paintable(alt.fin, TRUE); gtk_window_set_title(GTK_WINDOW(alt.fin), "vetro-alt-tab"); classe(alt.fin, "panoramica"); classe(alt.fin, "barretta"); alt.dis = gtk_drawing_area_new(); gtk_container_add(GTK_CONTAINER(alt.fin), alt.dis);
     gtk_widget_add_events(alt.dis, GDK_POINTER_MOTION_MASK | GDK_BUTTON_PRESS_MASK); gtk_widget_add_events(alt.fin, GDK_KEY_PRESS_MASK | GDK_KEY_RELEASE_MASK); g_signal_connect(alt.dis, "draw", G_CALLBACK(alt_disegna), NULL); g_signal_connect(alt.dis, "motion-notify-event", G_CALLBACK(alt_mouse), NULL); g_signal_connect(alt.dis, "button-press-event", G_CALLBACK(alt_mouse), NULL); g_signal_connect(alt.fin, "key-press-event", G_CALLBACK(alt_tasto), NULL); g_signal_connect(alt.fin, "key-release-event", G_CALLBACK(alt_tasto), NULL);
     alt_disponi(); gtk_widget_show_all(alt.fin); alt_mostra(); alt.prova = g_timeout_add(15, alt_afferra, NULL);

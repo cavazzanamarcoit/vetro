@@ -44,7 +44,7 @@ fine = volume,controlli | orologio,notifiche | sessione
 | `posizione` | `basso` `alto` `sinistra` `destra` | Side of the screen |
 | `larghezza_piena` | `si` `no` | Fill the whole side |
 | `allineamento` | `inizio` `centro` `fine` | Alignment when it does not fill the side |
-| `spessore` | pixels | Thickness |
+| `spessore` | pixels | Thickness, before `ingrandimento` |
 | `margine`, `spazio` | pixels | Distance from the edge, space between the pieces |
 | `nascondi` | `si` `no` | Hide when not needed |
 
@@ -57,6 +57,7 @@ Appearance, in `[aspetto]`:
 | `opacita` | 0–100 | Glass opacity |
 | `raggio` | pixels | Corner rounding |
 | `colore`, `testo` | `#rrggbb` | Background and text color |
+| `ingrandimento` | 50–300, 0 = automatic | Size of text, icons and panel, in %. Automatic: 100 up to 1080 lines, 115 at 1440, 140 at 2160 (4K) |
 | `ritardo` | milliseconds | Response time to clicks and hover (0 = instant) |
 
 The options of a plugin go in a section with its name, for example `[orologio]`. See [Plugins](plugins.md).

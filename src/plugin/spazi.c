@@ -141,7 +141,7 @@ GtkWidget *vetro_crea(VetroContesto *c)
     Spazi *p = g_new0(Spazi, 1); char *st = vetro_testo(c, "stile", "numeri");
     p->s = wnck_screen_get_default(); wnck_screen_force_update(p->s);
     p->vert = c->verticale; p->numeri = g_strcmp0(st, "pallini") != 0; p->anima = vetro_si(c, "animazione", TRUE); g_free(st);
-    p->passo = CLAMP(vetro_numero(c, "passo", 27), 12, 80); p->sopra = -1;
+    p->passo = vetro_px(CLAMP(vetro_numero(c, "passo", 27), 12, 80)); p->sopra = -1;
     p->rmax = MIN(c->spessore * (p->numeri ? .31 : .19), p->passo * .47);
     p->a = gtk_drawing_area_new(); gtk_widget_set_has_tooltip(p->a, TRUE);
     gtk_widget_add_events(p->a, GDK_SCROLL_MASK | GDK_BUTTON_PRESS_MASK | GDK_POINTER_MOTION_MASK | GDK_LEAVE_NOTIFY_MASK);

@@ -72,7 +72,7 @@ static void clic(GtkWidget *b, Vol *v)
 {
     if (!v->pop) {
         v->pop = vetro_popup(g_object_get_data(G_OBJECT(b), "contesto"), b); GtkWidget *x = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8), *m = vetro_pulsante("preferences-system-symbolic", 16, "Mixer");
-        v->sc = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 100, 1); gtk_scale_set_value_pos(GTK_SCALE(v->sc), GTK_POS_RIGHT); gtk_widget_set_size_request(v->sc, 240, -1);
+        v->sc = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 100, 1); gtk_scale_set_value_pos(GTK_SCALE(v->sc), GTK_POS_RIGHT); gtk_widget_set_size_request(v->sc, vetro_px(240), -1);
         g_signal_connect(v->sc, "value-changed", G_CALLBACK(cursore), v); g_signal_connect(m, "clicked", G_CALLBACK(mixer), v);
         gtk_box_pack_start(GTK_BOX(x), v->sc, TRUE, TRUE, 0); gtk_box_pack_start(GTK_BOX(x), m, FALSE, FALSE, 0); gtk_container_add(GTK_CONTAINER(v->pop), x); mostra(v);
     }

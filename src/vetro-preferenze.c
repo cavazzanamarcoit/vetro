@@ -50,11 +50,13 @@ static const char OP_COLORE[] =
         "gnome|si-no|si|Also in recent GNOME programs (next time they open)\n"
         "indicatore|si-no|si|On-screen indicator when you change volume, brightness or environment");
 static const char OP_ASPETTO[] =
-    D("opacita|scala 0 100 5|65|Opacità del vetro (%)\n"
+    D("ingrandimento|scala 0 250 5|0|Grandezza di testo, icone e pannello, in % (0 = adatta allo schermo)\n"
+    "opacita|scala 0 100 5|65|Opacità del vetro (%)\n"
     "raggio|scala 0 40 1|16|Arrotondamento\n"
     "colore|colore|#24252b|Colore di fondo\n"
     "testo|colore|#f5f4f2|Colore del testo\n"
-    "ritardo|scala 0 300 10|0|Tempo di risposta a clic e cursore, in millesimi di secondo (0 = istantaneo)", "opacita|scala 0 100 5|65|Glass opacity (%)\n"
+    "ritardo|scala 0 300 10|0|Tempo di risposta a clic e cursore, in millesimi di secondo (0 = istantaneo)", "ingrandimento|scala 0 250 5|0|Size of text, icons and panel, in % (0 = fit the screen)\n"
+        "opacita|scala 0 100 5|65|Glass opacity (%)\n"
         "raggio|scala 0 40 1|16|Rounding\n"
         "colore|colore|#24252b|Background color\n"
         "testo|colore|#f5f4f2|Text color\n"
@@ -440,7 +442,6 @@ static void elimina_barra(GtkWidget *w, const char *g)
 
 /* ---------- scorciatoie ---------- */
 /* Si leggono e scrivono in xfconf: sono le stesse di Impostazioni > Tastiera. */
-static GtkWidget *pag_tasti;
 static void riempi_tasti(void);
 
 static void xf_metti(const char *p, const char *v) { GVariant *r = xfconf("SetProperty", g_variant_new("(ssv)", CANALE, p, g_variant_new_string(v)), NULL); if (r) g_variant_unref(r); }
@@ -483,6 +484,15 @@ static char *nome_azione(const char *val)
     for (guint i = 0; i < G_N_ELEMENTS(AZIONI); i++) if (AZIONI[i].val) { if (stessa_azione(i, val)) return g_strdup(TD(AZIONI[i].nome)); }
     return g_strdup(val);
 }
+/* Un solo tasto per azione: XFCE ne ascolta uno e, se ne trova due, quale dei due e un caso. Il tastierino ha due nomi
+ * per lo stesso tasto (con e senza BlocNum): si scrivono e si tolgono insieme. */
+static const guint GEMELLI[][2] = { { GDK_KEY_KP_0, GDK_KEY_KP_Insert }, { GDK_KEY_KP_1, GDK_KEY_KP_End }, { GDK_KEY_KP_2, GDK_KEY_KP_Down }, { GDK_KEY_KP_3, GDK_KEY_KP_Next }, { GDK_KEY_KP_4, GDK_KEY_KP_Left }, { GDK_KEY_KP_5, GDK_KEY_KP_Begin }, { GDK_KEY_KP_6, GDK_KEY_KP_Right }, { GDK_KEY_KP_7, GDK_KEY_KP_Home }, { GDK_KEY_KP_8, GDK_KEY_KP_Up }, { GDK_KEY_KP_9, GDK_KEY_KP_Page_Up }, { GDK_KEY_KP_Decimal, GDK_KEY_KP_Delete } };
+static char *gemello(const char *p)      /* il percorso dello stesso tasto con BlocNum cambiato, o NULL */
+{
+    const char *t = tasti_di(p), *n = strrchr(t, '>'); n = n ? n + 1 : t; guint k = gdk_keyval_from_name(n), g = 0;
+    for (guint i = 0; i < G_N_ELEMENTS(GEMELLI); i++) for (int j = 0; j < 2; j++) if (GEMELLI[i][j] == k) g = GEMELLI[i][!j];
+    return g ? g_strdup_printf("%.*s%s", (int)(n - p), p, gdk_keyval_name(g)) : NULL;
+}
 static int chiedi_tasto(const char *nome, gboolean togli, Cattura *c)
 {
     GtkWidget *d = c->d = gtk_dialog_new_with_buttons(nome, GTK_WINDOW(finestra), GTK_DIALOG_MODAL | GTK_DIALOG_DESTROY_WITH_PARENT, T("Annulla", "Cancel"), GTK_RESPONSE_CANCEL, NULL);
@@ -493,53 +503,138 @@ static int chiedi_tasto(const char *nome, gboolean togli, Cattura *c)
     gtk_widget_show_all(d); int r = gtk_dialog_run(GTK_DIALOG(d));
     gdk_seat_ungrab(gdk_display_get_default_seat(gtk_widget_get_display(d))); gtk_widget_destroy(d); return r;
 }
-static void cambia_tasto(GtkWidget *b, gpointer q)
+static GtkWidget *spiega(const char *t);
+/* Una riga per azione, raccolte in schede per gruppo. a < 0: comando dell'utente, scritto in cmd */
+typedef struct { int a; char *cmd, *cerca; GtkWidget *w, *posto; struct Gruppo *g; gboolean usata; } RigaT;
+typedef struct Gruppo { GtkWidget *w, *flusso; char cat[12]; gboolean num; } Gruppo;
+static GPtrArray *righe_t, *gruppi_t; static Gruppo *miei; static GtkWidget *cerca_t, *solo_t, *niente_t; static char cat_t[12] = "";
+static void riga_t_via(gpointer p) { RigaT *r = p; g_free(r->cmd); g_free(r->cerca); g_free(r); }
+static const char *nome_riga(RigaT *r) { return r->a < 0 ? r->cmd : TD(AZIONI[r->a].nome); }
+static gboolean e_menu(RigaT *r) { return r->a >= 0 && !strcmp(AZIONI[r->a].val, "@vetro-pannello --menu"); }
+static gboolean e_misura(RigaT *r) { return r->a >= 0 && (!strcmp(AZIONI[r->a].val, "@vetro-finestre allarga") || !strcmp(AZIONI[r->a].val, "@vetro-finestre stringi")); }
+static char *id_menu(void);
+static gboolean acceso(GKeyFile *k, const char *g, const char *v, gboolean def) { char *s = g_key_file_get_string(k, g, v, NULL); gboolean r = s ? !strcmp(s, "si") : def; g_free(s); return r; }
+/* Il tasto che XFCE non conosce: Super da solo (lo sente il pannello), + e - del tastierino (vetro-finestre) */
+static const char *tasto_interno(RigaT *r)
 {
-    int a = GPOINTER_TO_INT(q); char *vecchia = g_strdup(g_object_get_data(G_OBJECT(b), "prop")); Cattura c = { 0 }; int r = chiedi_tasto(TD(AZIONI[a].nome), vecchia != NULL, &c);
-    if (r == GTK_RESPONSE_OK && c.togli && vecchia) xf_togli(vecchia);
-    else if (r == GTK_RESPONSE_OK && c.nuova) {
-        char *val = NULL, *altra = occupata(c.nuova, vecchia, &val); gboolean ok = TRUE;
-        if (altra) {
-            char *n = nome_azione(val), *e = etichetta(c.nuova);
-            GtkWidget *m = gtk_message_dialog_new(GTK_WINDOW(finestra), GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE, T("%s è già usata per: %s", "%s is already used for: %s"), e, n);
-            gtk_dialog_add_buttons(GTK_DIALOG(m), T("Annulla", "Cancel"), GTK_RESPONSE_CANCEL, T("Sostituisci", "Replace"), GTK_RESPONSE_OK, NULL);
-            ok = gtk_dialog_run(GTK_DIALOG(m)) == GTK_RESPONSE_OK; gtk_widget_destroy(m); g_free(n); g_free(e);
-        }
-        if (ok) {
-            char *p = g_strdup_printf("/%s/custom/%s", AZIONI[a].sez, c.nuova), *v = valore(AZIONI[a].val);
-            if (altra) xf_togli(altra);
-            if (vecchia && strcmp(vecchia, p)) xf_togli(vecchia);
-            if (altra) g_usleep(150000);     /* xfwm4 deve prima lasciare il tasto */
-            xf_metti(p, v); g_free(p); g_free(v);
-        }
-        g_free(altra); g_free(val);
+    if (e_menu(r)) { char *m = id_menu(); gboolean si = acceso(pan.kf, m, "tasto_super", TRUE); g_free(m); return si ? "Super" : NULL; }
+    if (e_misura(r) && acceso(fin.kf, "finestre", "tasti_misura", FALSE)) return strstr(AZIONI[r->a].val, "allarga") ? "<Primary><Alt>KP_Add" : "<Primary><Alt>KP_Subtract";
+    return NULL;
+}
+static void spegni_interno(RigaT *r)
+{
+    if (!tasto_interno(r)) return;
+    if (e_menu(r)) { char *m = id_menu(); g_key_file_set_string(pan.kf, m, "tasto_super", "no"); g_free(m); } else g_key_file_set_string(fin.kf, "finestre", "tasti_misura", "no");
+    salva();
+}
+static GList *tasti_riga(GVariant *g, RigaT *r)
+{
+    if (r->a >= 0) return tasti_azione(g, r->a);
+    GVariantIter *it; const char *p; GVariant *v; GList *l = NULL; if (!g) return NULL; g_variant_get(g, "(a{sv})", &it);
+    while (g_variant_iter_loop(it, "{&sv}", &p, &v)) if (g_str_has_prefix(p, "/commands/custom/") && g_variant_is_of_type(v, G_VARIANT_TYPE_STRING) && !strcmp(g_variant_get_string(v, NULL), r->cmd)) l = g_list_insert_sorted(l, g_strdup(p), (GCompareFunc)tastierino_dopo);
+    g_variant_iter_free(it); return l;
+}
+static void togli_tasti(RigaT *r)
+{
+    GVariant *g = tutti_i_tasti(); GList *l = tasti_riga(g, r); for (GList *i = l; i; i = i->next) xf_togli(i->data);
+    g_list_free_full(l, g_free); if (g) g_variant_unref(g); spegni_interno(r);
+}
+static void assegna(RigaT *r, const char *nuova, const char *vecchia)
+{
+    char *val = NULL, *altra = occupata(nuova, vecchia, &val); gboolean ok = TRUE; const char *sez = r->a < 0 ? "commands" : AZIONI[r->a].sez;
+    char *p = g_strdup_printf("/%s/custom/%s", sez, nuova), *v = r->a < 0 ? g_strdup(r->cmd) : valore(AZIONI[r->a].val);
+    if (altra && strcmp(val, v)) {
+        char *n = nome_azione(val), *e = etichetta(nuova);
+        GtkWidget *m = gtk_message_dialog_new(GTK_WINDOW(finestra), GTK_DIALOG_MODAL, GTK_MESSAGE_QUESTION, GTK_BUTTONS_NONE, T("%s è già usata per: %s", "%s is already used for: %s"), e, n);
+        gtk_dialog_add_buttons(GTK_DIALOG(m), T("Annulla", "Cancel"), GTK_RESPONSE_CANCEL, T("Sostituisci", "Replace"), GTK_RESPONSE_OK, NULL);
+        ok = gtk_dialog_run(GTK_DIALOG(m)) == GTK_RESPONSE_OK; gtk_widget_destroy(m); g_free(n); g_free(e);
     }
-    g_free(c.nuova); g_free(vecchia);
-    riempi_tasti();
+    if (ok) {
+        char *ge = gemello(p), *ga = altra ? gemello(altra) : NULL;
+        if (altra) xf_togli(altra);
+        if (ga) xf_togli(ga);
+        togli_tasti(r); g_usleep(150000);     /* xfwm4 deve prima lasciare il tasto */
+        xf_metti(p, v); if (ge && !strcmp(sez, "commands")) xf_metti(ge, v);
+        g_free(ge); g_free(ga);
+    }
+    g_free(p); g_free(v); g_free(altra); g_free(val);
+}
+static void cambia_tasto(GtkWidget *b, RigaT *r)
+{
+    char *vecchia = g_strdup(g_object_get_data(G_OBJECT(b), "prop")); Cattura c = { 0 }; int s = chiedi_tasto(nome_riga(r), vecchia != NULL, &c);
+    if (s == GTK_RESPONSE_OK && c.togli && vecchia) togli_tasti(r); else if (s == GTK_RESPONSE_OK && c.nuova) assegna(r, c.nuova, vecchia);
+    g_free(c.nuova); g_free(vecchia); riempi_tasti();
+}
+static void nuovo_comando(void)
+{
+    GtkWidget *d = gtk_dialog_new_with_buttons(T("Nuova scorciatoia", "New shortcut"), GTK_WINDOW(finestra), GTK_DIALOG_MODAL, T("Annulla", "Cancel"), GTK_RESPONSE_CANCEL, T("Scegli il tasto…", "Choose the key…"), GTK_RESPONSE_OK, NULL), *x = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10), *l = gtk_label_new(T("Quale comando o programma deve partire?", "Which command or program should start?")), *e = gtk_entry_new();
+    gtk_entry_set_placeholder_text(GTK_ENTRY(e), "firefox --new-window"); gtk_entry_set_width_chars(GTK_ENTRY(e), 40); gtk_entry_set_activates_default(GTK_ENTRY(e), TRUE); gtk_dialog_set_default_response(GTK_DIALOG(d), GTK_RESPONSE_OK); gtk_label_set_xalign(GTK_LABEL(l), 0); g_object_set(x, "margin", 18, NULL);
+    gtk_box_pack_start(GTK_BOX(x), l, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(x), e, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(d))), x, TRUE, TRUE, 0); gtk_widget_show_all(d);
+    char *cmd = gtk_dialog_run(GTK_DIALOG(d)) == GTK_RESPONSE_OK ? g_strstrip(g_strdup(gtk_entry_get_text(GTK_ENTRY(e)))) : NULL; gtk_widget_destroy(d); if (!cmd || !*cmd) { g_free(cmd); return; }
+    RigaT r = { .a = -1, .cmd = cmd }; for (int i = 0; i < N_AZIONI; i++) if (AZIONI[i].val && !strcmp(AZIONI[i].sez, "commands") && stessa_azione(i, cmd)) { r.a = i; break; }
+    Cattura c = { 0 }; if (chiedi_tasto(nome_riga(&r), FALSE, &c) == GTK_RESPONSE_OK && c.nuova) assegna(&r, c.nuova, NULL);
+    g_free(c.nuova); g_free(cmd); riempi_tasti();
 }
 static void altre_scorciatoie(void) { vetro_lancia("xfce4-keyboard-settings"); }
-static void riempi_tasti(void)
+
+static void filtra_tasti(void)
 {
-    gtk_container_foreach(GTK_CONTAINER(pag_tasti), (GtkCallback)(void (*)(void))gtk_widget_destroy, NULL);
-    GVariant *g = xfconf("GetAllProperties", g_variant_new("(ss)", CANALE, "/"), "(a{sv})");
-    GtkWidget *n = gtk_label_new(T("Fai clic su una combinazione per cambiarla o toglierla, su + per aggiungerne una.", "Click a combination to change or remove it, + to add one.")); gtk_label_set_xalign(GTK_LABEL(n), 0); gtk_box_pack_start(GTK_BOX(pag_tasti), n, FALSE, FALSE, 0);
-    for (guint i = 0; i < G_N_ELEMENTS(AZIONI); i++) {
-        if (!AZIONI[i].val) { gtk_box_pack_start(GTK_BOX(pag_tasti), titolo(TD(AZIONI[i].nome)), FALSE, FALSE, 4); continue; }
-        GtkWidget *r = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6), *l = gtk_label_new(TD(AZIONI[i].nome)), *piu = gtk_button_new_from_icon_name("list-add-symbolic", GTK_ICON_SIZE_BUTTON);
-        gtk_label_set_xalign(GTK_LABEL(l), 0); gtk_box_pack_start(GTK_BOX(r), l, TRUE, TRUE, 0);
-        GList *tr = tasti_azione(g, (int)i);
-        for (GList *k = tr; k; k = k->next) {
-            char *e = etichetta(tasti_di(k->data)); GtkWidget *b = gtk_button_new_with_label(e); g_free(e);
-            g_object_set_data_full(G_OBJECT(b), "prop", k->data, g_free); g_signal_connect(b, "clicked", G_CALLBACK(cambia_tasto), GINT_TO_POINTER((int)i)); gtk_box_pack_start(GTK_BOX(r), b, FALSE, FALSE, 0);
-        }
-        g_list_free(tr);
-        g_signal_connect(piu, "clicked", G_CALLBACK(cambia_tasto), GINT_TO_POINTER((int)i)); gtk_widget_set_tooltip_text(piu, T("Aggiungi una combinazione", "Add a combination"));
-        gtk_box_pack_start(GTK_BOX(r), piu, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(pag_tasti), r, FALSE, FALSE, 0);
+    char *q = g_utf8_casefold(gtk_entry_get_text(GTK_ENTRY(cerca_t)), -1), **v = g_strsplit_set(q, " +", -1); gboolean solo = gtk_toggle_button_get_active(GTK_TOGGLE_BUTTON(solo_t)); int tot = 0; gboolean scritto = FALSE; g_free(q); for (int j = 0; v[j]; j++) if (*v[j]) scritto = TRUE;      /* v puo essere vuoto */
+    for (guint k = 0; k < gruppi_t->len; k++) {
+        Gruppo *g = gruppi_t->pdata[k]; int n = 0; gboolean qui = scritto || !*cat_t || !strcmp(cat_t, g->cat);      /* scrivendo si cerca dappertutto */
+        for (guint i = 0; i < righe_t->len; i++) { RigaT *r = righe_t->pdata[i]; if (r->g != g) continue; gboolean si = qui && (!solo || r->usata); for (int j = 0; si && v[j]; j++) si = !*v[j] || strstr(r->cerca, v[j]); gtk_widget_set_visible(r->w, si); n += si; }
+        gtk_widget_set_visible(g->w, n || (g == miei && qui && !scritto && !solo)); tot += n;
     }
-    if (g) g_variant_unref(g);
-    GtkWidget *a = gtk_button_new_with_label(T("Tutte le altre scorciatoie di XFCE…", "All other XFCE shortcuts…")); gtk_widget_set_halign(a, GTK_ALIGN_START); gtk_widget_set_margin_top(a, 10);
-    g_signal_connect(a, "clicked", G_CALLBACK(altre_scorciatoie), NULL); gtk_box_pack_start(GTK_BOX(pag_tasti), a, FALSE, FALSE, 0);
-    gtk_widget_show_all(pag_tasti);
+    gtk_widget_set_visible(niente_t, !tot && strcmp(cat_t, "miei")); g_strfreev(v);
+}
+static void categoria(GtkToggleButton *b, gpointer c) { if (gtk_toggle_button_get_active(b)) { g_strlcpy(cat_t, c, sizeof cat_t); if (*gtk_entry_get_text(GTK_ENTRY(cerca_t))) gtk_entry_set_text(GTK_ENTRY(cerca_t), ""); filtra_tasti(); } }
+static void aggiorna_riga(RigaT *r, GVariant *g)
+{
+    gtk_container_foreach(GTK_CONTAINER(r->posto), (GtkCallback)(void (*)(void))gtk_widget_destroy, NULL); GString *s = g_string_new(nome_riga(r)); GList *l = tasti_riga(g, r); int visti = 0; const char *in = tasto_interno(r);
+    if (r->a >= 0) for (int i = r->a; i >= 0; i--) if (!AZIONI[i].val) { g_string_append_printf(s, " %s", TD(AZIONI[i].nome)); break; }
+    if (in) l = g_list_prepend(l, g_strdup(in));
+    for (GList *k = l; k; k = k->next) {
+        gboolean e_in = in && k == l; const char *p = k->data, *t = e_in ? p : tasti_di(p); if (visti && di_scorta(t)) continue;      /* lo stesso tasto senza BlocNum */
+        GtkWidget *b = gtk_button_new(); gtk_container_add(GTK_CONTAINER(b), combinazione(t)); gtk_style_context_add_class(gtk_widget_get_style_context(b), "combinazione"); char *e = !strcmp(t, "Super") ? g_strdup(t) : etichetta(t); g_string_append_printf(s, " %s", e); g_free(e);
+        g_object_set_data_full(G_OBJECT(b), "prop", g_strdup(p), g_free); g_signal_connect(b, "clicked", G_CALLBACK(cambia_tasto), r); gtk_box_pack_start(GTK_BOX(r->posto), b, FALSE, FALSE, 0); visti++;
+    }
+    if (!visti) { GtkWidget *b = gtk_button_new_from_icon_name("list-add-symbolic", GTK_ICON_SIZE_MENU); gtk_style_context_add_class(gtk_widget_get_style_context(b), "combinazione"); gtk_style_context_add_class(gtk_widget_get_style_context(b), "vuota"); gtk_widget_set_tooltip_text(b, T("Scegli una combinazione", "Choose a combination")); g_signal_connect(b, "clicked", G_CALLBACK(cambia_tasto), r); gtk_box_pack_start(GTK_BOX(r->posto), b, FALSE, FALSE, 0); }
+    g_list_free_full(l, g_free); r->usata = visti > 0; g_free(r->cerca); r->cerca = g_utf8_casefold(s->str, -1); g_string_free(s, TRUE); gtk_widget_show_all(r->posto);
+}
+static RigaT *nuova_riga(Gruppo *g, int a, const char *cmd)
+{
+    RigaT *r = g_new0(RigaT, 1); r->a = a; r->cmd = g_strdup(cmd); r->g = g; const char *n = nome_riga(r); GtkWidget *x = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8), *l = gtk_label_new(g->num ? strrchr(n, ' ') + 1 : n); r->posto = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 4);
+    gtk_label_set_xalign(GTK_LABEL(l), 0); if (g->num) { gtk_style_context_add_class(gtk_widget_get_style_context(l), "numero"); gtk_label_set_width_chars(GTK_LABEL(l), 2); gtk_label_set_xalign(GTK_LABEL(l), .5); }
+    else { gtk_label_set_line_wrap(GTK_LABEL(l), TRUE); gtk_label_set_width_chars(GTK_LABEL(l), 20); gtk_label_set_max_width_chars(GTK_LABEL(l), 26); }
+    gtk_box_pack_start(GTK_BOX(x), l, !g->num, TRUE, 0); gtk_box_pack_end(GTK_BOX(x), r->posto, FALSE, FALSE, 0); gtk_style_context_add_class(gtk_widget_get_style_context(x), "riga-tasto"); gtk_widget_set_valign(r->posto, GTK_ALIGN_CENTER);
+    r->w = gtk_flow_box_child_new(); gtk_widget_set_can_focus(r->w, FALSE); gtk_container_add(GTK_CONTAINER(r->w), x); gtk_widget_show_all(r->w); gtk_container_add(GTK_CONTAINER(g->flusso), r->w); g_ptr_array_add(righe_t, r); return r;
+}
+static Gruppo *nuovo_gruppo(GtkWidget *p, const char *nome, const char *cat)
+{
+    Gruppo *g = g_new0(Gruppo, 1); g_strlcpy(g->cat, cat, sizeof g->cat); char *c = strchr(g->cat, '#'); g->num = c != NULL; if (c) *c = 0; GtkWidget *t = titolo(nome); g->w = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6); g->flusso = gtk_flow_box_new(); GtkFlowBox *f = GTK_FLOW_BOX(g->flusso);
+    gtk_flow_box_set_selection_mode(f, GTK_SELECTION_NONE); gtk_flow_box_set_homogeneous(f, TRUE); gtk_flow_box_set_min_children_per_line(f, g->num ? 2 : 1); gtk_flow_box_set_max_children_per_line(f, g->num ? 4 : 2); gtk_flow_box_set_column_spacing(f, 22); gtk_flow_box_set_row_spacing(f, 0);
+    gtk_style_context_add_class(gtk_widget_get_style_context(g->w), "scheda"); gtk_box_pack_start(GTK_BOX(g->w), t, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(g->w), g->flusso, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(p), g->w, FALSE, FALSE, 0); gtk_widget_show_all(g->w); gtk_widget_set_no_show_all(g->w, TRUE); g_ptr_array_add(gruppi_t, g); return g;
+}
+static void riempi_tasti(void)      /* rilegge i tasti: le righe restano dove sono, cambiano solo le combinazioni */
+{
+    GVariant *g = tutti_i_tasti(), *v; GVariantIter *it; const char *p; GHashTable *visti = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
+    for (guint i = righe_t->len; i-- > 0; ) { RigaT *r = righe_t->pdata[i]; if (r->a < 0) { gtk_widget_destroy(r->w); g_ptr_array_remove_index(righe_t, i); } }
+    if (g) { g_variant_get(g, "(a{sv})", &it); while (g_variant_iter_loop(it, "{&sv}", &p, &v)) { if (!g_str_has_prefix(p, "/commands/custom/") || strchr(p + 17, '/') || !g_variant_is_of_type(v, G_VARIANT_TYPE_STRING)) continue; const char *c = g_variant_get_string(v, NULL); gboolean nota = !*c || g_hash_table_contains(visti, c); for (int i = 0; !nota && i < N_AZIONI; i++) nota = AZIONI[i].val && !strcmp(AZIONI[i].sez, "commands") && stessa_azione(i, c); if (!nota) { g_hash_table_add(visti, g_strdup(c)); nuova_riga(miei, -1, c); } } g_variant_iter_free(it); }
+    for (guint i = 0; i < righe_t->len; i++) aggiorna_riga(righe_t->pdata[i], g);
+    if (g) g_variant_unref(g); g_hash_table_unref(visti); filtra_tasti();
+}
+static void pagina_tasti(GtkWidget *p)
+{
+    static const struct { const char *c, *n; } CAT[] = { { "", D("Tutte", "All") }, { "finestre", D("Finestre", "Windows") }, { "affianca", D("Affiancare", "Tiling") }, { "spazi", D("Spazi", "Workspaces") }, { "vetro", "Vetro" }, { "sistema", D("Programmi", "Programs") }, { "miei", D("Personali", "Custom") } };
+    if (righe_t) { g_ptr_array_unref(righe_t); g_ptr_array_unref(gruppi_t); } righe_t = g_ptr_array_new_with_free_func(riga_t_via); gruppi_t = g_ptr_array_new_with_free_func(g_free); *cat_t = 0;
+    GtkWidget *x = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14), *pl = gtk_flow_box_new(), *primo = NULL; cerca_t = gtk_search_entry_new(); gtk_entry_set_placeholder_text(GTK_ENTRY(cerca_t), T("Cerca un'azione o un tasto, per esempio «spazio 5» o «ctrl alt»", "Search an action or a key, for example “workspace 5” or “ctrl alt”")); solo_t = gtk_check_button_new_with_label(T("Solo quelle con un tasto", "Only those with a key"));
+    gtk_box_pack_start(GTK_BOX(x), cerca_t, TRUE, TRUE, 0); gtk_box_pack_start(GTK_BOX(x), solo_t, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(p), x, FALSE, FALSE, 0);
+    gtk_flow_box_set_selection_mode(GTK_FLOW_BOX(pl), GTK_SELECTION_NONE); gtk_flow_box_set_max_children_per_line(GTK_FLOW_BOX(pl), 7); gtk_flow_box_set_column_spacing(GTK_FLOW_BOX(pl), 6); gtk_box_pack_start(GTK_BOX(p), pl, FALSE, FALSE, 0);
+    niente_t = spiega(T("Nessuna azione corrisponde.", "No matching action.")); gtk_box_pack_start(GTK_BOX(p), niente_t, FALSE, FALSE, 0); gtk_widget_show(niente_t); gtk_widget_set_no_show_all(niente_t, TRUE);
+    Gruppo *g = NULL; for (int i = 0; i < N_AZIONI; i++) if (!AZIONI[i].val) g = nuovo_gruppo(p, TD(AZIONI[i].nome), AZIONI[i].sez); else nuova_riga(g, i, NULL);
+    miei = nuovo_gruppo(p, T("Personali", "Custom"), "miei"); GtkWidget *n = gtk_button_new_with_label(T("Aggiungi un comando…", "Add a command…")); gtk_widget_set_halign(n, GTK_ALIGN_START); g_signal_connect(n, "clicked", G_CALLBACK(nuovo_comando), NULL); gtk_box_pack_end(GTK_BOX(miei->w), n, FALSE, FALSE, 0); gtk_widget_show(n);
+    for (guint i = 0; i < G_N_ELEMENTS(CAT); i++) { GtkWidget *b = primo ? gtk_radio_button_new_with_label_from_widget(GTK_RADIO_BUTTON(primo), TD(CAT[i].n)) : gtk_radio_button_new_with_label(NULL, TD(CAT[i].n)); if (!primo) primo = b; gtk_toggle_button_set_mode(GTK_TOGGLE_BUTTON(b), FALSE); gtk_style_context_add_class(gtk_widget_get_style_context(b), "pillola"); g_signal_connect(b, "toggled", G_CALLBACK(categoria), (gpointer)CAT[i].c); gtk_container_add(GTK_CONTAINER(pl), b); gtk_widget_set_can_focus(gtk_widget_get_parent(b), FALSE); }
+    g_signal_connect(cerca_t, "search-changed", G_CALLBACK(filtra_tasti), NULL); g_signal_connect(solo_t, "toggled", G_CALLBACK(filtra_tasti), NULL); riempi_tasti();
 }
 
 /* ---------- margini di XFCE ---------- */
@@ -936,9 +1031,10 @@ static void ricostruisci(void)
     p = aggiungi_pagina("angoli", T("Angoli e gesti", "Corners and gestures"), "input-touchpad-symbolic", T("Porta il cursore in un angolo dello schermo, o scorri con più dita sul touchpad.", "Move the pointer to a corner of the screen, or swipe with several fingers on the touchpad.")); gtk_box_pack_start(GTK_BOX(p), titolo(T("Angoli attivi", "Hot corners")), FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(p), modulo(&fin, "finestre", OP_ANGOLI), FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(p), titolo("Touchpad"), FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(p), modulo(&fin, "finestre", OP_GESTI), FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(p), spiega(T("Verso sinistra e destra si cambia spazio di lavoro. Servono X.Org 21.1 o successivo e il driver libinput.", "Left and right switch workspace. Requires X.Org 21.1 or later and the libinput driver.")), FALSE, FALSE, 0);
     p = aggiungi_pagina("ambienti", T("Ambienti", "Environments"), "view-paged-symbolic", T("Configurazioni tue, da richiamare al volo. Ognuna cambia solo ciò che scegli; il resto rimane com'è.", "Your own setups, ready to recall. Each one changes only what you choose; the rest stays as it is.")); pag_amb = pagina(); g_object_set(pag_amb, "margin", 0, NULL); gtk_box_pack_start(GTK_BOX(p), pag_amb, FALSE, FALSE, 0); pagina_ambienti(pag_amb);
 
-    p = aggiungi_pagina("scorciatoie", T("Scorciatoie", "Shortcuts"), "input-keyboard-symbolic", T("Il custode ne tiene una copia e le rimette da solo se XFCE le perde.", "The keeper holds a copy and puts them back by itself if XFCE loses them."));
-    b = gtk_button_new_with_label(T("Torna a una copia precedente…", "Go back to an earlier backup…")); gtk_widget_set_halign(b, GTK_ALIGN_START); g_signal_connect(b, "clicked", G_CALLBACK(copie), NULL); gtk_box_pack_start(GTK_BOX(p), b, FALSE, FALSE, 0);
-    pag_tasti = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6); gtk_box_pack_start(GTK_BOX(p), pag_tasti, FALSE, FALSE, 0); riempi_tasti();
+    p = aggiungi_pagina("scorciatoie", T("Scorciatoie", "Shortcuts"), "input-keyboard-symbolic", T("Clic su una combinazione per cambiarla o toglierla, su + per sceglierla. Ogni azione ne ha una sola: con due, XFCE ne ascolta una a caso.", "Click a combination to change or remove it, + to choose one. Each action has just one: with two, XFCE listens to either of them at random."));
+    pagina_tasti(p); GtkWidget *fo = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8), *alt = gtk_button_new_with_label(T("Finestra delle scorciatoie di XFCE…", "XFCE shortcut window…")); b = gtk_button_new_with_label(T("Torna a una copia precedente…", "Go back to an earlier backup…"));
+    g_signal_connect(b, "clicked", G_CALLBACK(copie), NULL); g_signal_connect(alt, "clicked", G_CALLBACK(altre_scorciatoie), NULL); gtk_box_pack_start(GTK_BOX(fo), b, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(fo), alt, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(p), fo, FALSE, FALSE, 0);
+    gtk_box_pack_start(GTK_BOX(p), spiega(T("Il custode tiene una copia di tutto e rimette da solo ciò che XFCE perde.", "The keeper holds a copy of everything and puts back by itself what XFCE loses.")), FALSE, FALSE, 0);
 
     p = aggiungi_pagina("aspetto", T("Aspetto", "Appearance"), "preferences-desktop-theme-symbolic", T("Colori, icone e vetro del pannello e del menu.", "Colors, icons and glass of the panel and menu.")); gtk_box_pack_start(GTK_BOX(p), modulo(&pan, "aspetto", OP_COLORE), FALSE, FALSE, 0); interruttore_icone(p); gtk_box_pack_start(GTK_BOX(p), titolo(T("Vetro del pannello", "Panel glass")), FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(p), modulo(&pan, "aspetto", OP_ASPETTO), FALSE, FALSE, 0);
     pagina_sistema(aggiungi_pagina("sistema", T("Sistema", "System"), "emblem-system-symbolic", T("Stato dei programmi di Vetro e collegamenti alle altre impostazioni.", "Status of the Vetro programs and links to other settings.")));
@@ -969,15 +1065,20 @@ int vetro_preferenze(int argc, char **argv, const char *cartella_plugin)
         ".scena { border-radius: 14px; padding: 5px; border: 2px solid transparent; } .scena:hover { background: alpha(currentColor,.08); }"
         ".scena.scelta { border-color: currentColor; background: alpha(currentColor,.10); }"
         ".riquadro { padding: 14px 16px; } .ruota { margin: 6px; padding: 3px; min-width: 20px; min-height: 20px; border-radius: 99px; background: rgba(0,0,0,.45); color: rgba(255,255,255,.75); border: none; }"
+        ".scheda { background: alpha(currentColor,.045); border-radius: 16px; padding: 14px 16px; } .riga-tasto { padding: 4px 0; } .numero { font-weight: 600; background: alpha(currentColor,.10); border-radius: 8px; padding: 3px 5px; }"
+        ".combinazione { padding: 4px 6px; min-height: 0; min-width: 0; background: transparent; border: none; box-shadow: none; } .combinazione:hover { background: alpha(currentColor,.12); } .combinazione.vuota { opacity: .45; } .combinazione.vuota:hover { opacity: 1; }"
+        ".combinazione .tasto { background: alpha(currentColor,.12); border-radius: 6px; padding: 2px 8px; font-size: 92%; box-shadow: inset 0 -2px rgba(0,0,0,.25); } .pillola { padding: 6px 14px; border-radius: 99px; }"
         ".ruota:checked { background: rgba(255,255,255,.92); color: #17181c; }", -1, NULL);
     gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(p), GTK_STYLE_PROVIDER_PRIORITY_USER);
+    double te, fa = vetro_ingrandimento(pan.kf, &te);
+    if (te != 1) { GtkCssProvider *q = gtk_css_provider_new(); char *c = g_strdup_printf("window { font-size: %d%%; }", (int)(te * 100 + .5)); gtk_css_provider_load_from_data(q, c, -1, NULL); g_free(c); gtk_style_context_add_provider_for_screen(gdk_screen_get_default(), GTK_STYLE_PROVIDER(q), GTK_STYLE_PROVIDER_PRIORITY_USER); }
     finestra = gtk_window_new(GTK_WINDOW_TOPLEVEL);
     gtk_window_set_title(GTK_WINDOW(finestra), T("Impostazioni Vetro", "Vetro settings"));
     gtk_window_set_icon_name(GTK_WINDOW(finestra), gtk_icon_theme_has_icon(gtk_icon_theme_get_default(), "vetro-impostazioni") ? "vetro-impostazioni" : "preferences-desktop-theme");
     GdkRectangle sc = { 0, 0, 1920, 1080 }; GdkMonitor *mo = gdk_display_get_primary_monitor(gdk_display_get_default()); if (!mo) mo = gdk_display_get_monitor(gdk_display_get_default(), 0); if (mo) gdk_monitor_get_workarea(mo, &sc);
-    gtk_window_set_default_size(GTK_WINDOW(finestra), MIN(1182, sc.width - 40), MIN(700, sc.height - 40));
+    gtk_window_set_default_size(GTK_WINDOW(finestra), MIN((int)(1182 * fa), sc.width - 40), MIN((int)(700 * fa), sc.height - 40));
     gtk_window_set_position(GTK_WINDOW(finestra), GTK_WIN_POS_CENTER);
-    GtkWidget *x = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0); schede = gtk_stack_new(); lato = gtk_list_box_new(); gtk_widget_set_size_request(lato, 190, -1);
+    GtkWidget *x = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0); schede = gtk_stack_new(); lato = gtk_list_box_new(); gtk_widget_set_size_request(lato, (int)(190 * fa), -1);
     gtk_stack_set_transition_type(GTK_STACK(schede), GTK_STACK_TRANSITION_TYPE_CROSSFADE); applica_ritardo(); gtk_style_context_add_class(gtk_widget_get_style_context(lato), "lato"); g_signal_connect(lato, "row-selected", G_CALLBACK(vai), NULL);
     gtk_box_pack_start(GTK_BOX(x), lato, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(x), gtk_separator_new(GTK_ORIENTATION_VERTICAL), FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(x), schede, TRUE, TRUE, 0); gtk_container_add(GTK_CONTAINER(finestra), x);
     ricostruisci();

@@ -56,6 +56,8 @@ prove/isola.sh vive /tmp/pictures   # and keep the screenshots
 prove/menu.sh; prove/appunti.sh; prove/scorciatoie.sh
 ```
 
+`grandezza` also makes sense on other screens: `VETRO_MISURA=3840x2160 prove/isola.sh grandezza`.
+
 `VETRO_SCHERMO=N` chooses the display, to run several at once (no more than four or five). Output is in Italian: `OK`
 and `ERRORE`, then `Tutto riuscito` (all passed). They expect the default 1280×800 screen.
 

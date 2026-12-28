@@ -20,7 +20,7 @@ G_GNUC_UNUSED static GtkWidget *figura(const char *n, int lato) { GtkWidget *i =
 G_GNUC_UNUSED static GtkWidget *tasto_piano(const char *ic, const char *t, const char *sugg)
 {
     GtkWidget *b = gtk_button_new(), *x = cassa(FALSE, 7); gtk_widget_set_can_focus(b, FALSE); classe(b, "tasto-piano");
-    if (ic) gtk_box_pack_start(GTK_BOX(x), figura(ic, 16), !t, FALSE, 0);
+    if (ic) gtk_box_pack_start(GTK_BOX(x), figura(ic, vetro_px(16)), !t, FALSE, 0);
     if (t) gtk_box_pack_start(GTK_BOX(x), gtk_label_new(t), !ic, FALSE, 0);
     gtk_container_add(GTK_CONTAINER(b), x); if (sugg) gtk_widget_set_tooltip_text(b, sugg);
     return b;

@@ -12,6 +12,7 @@
 #include <glib/gstdio.h>
 #include <errno.h>
 #include <fcntl.h>
+#include <math.h>
 #include <signal.h>
 #include <stdlib.h>
 #include <string.h>
@@ -43,6 +44,22 @@ static GHashTable *moduli, *azioni;
 static GtkCssProvider *stile;
 static guint ricarica_id;
 static int popup_aperti, ritardo;
+
+/* ================= grandezza ================= */
+static double ingr = 1, ingr_testo = 1;
+int vetro_px(int n) { return (int)(n * ingr + .5); }
+/* Da [aspetto] ingrandimento, in %. Senza, dipende dallo schermo: 100 fino a 1080 righe, 140 a 2160; dove XFCE
+ * raddoppia gia tutto basta un ritocco. Il testo tiene conto dei DPI scelti in XFCE, per non ingrandirlo due volte. */
+double vetro_ingrandimento(GKeyFile *c, double *testo)
+{
+    int v = c ? g_key_file_get_integer(c, "aspetto", "ingrandimento", NULL) : 0; if (v > 0) return *testo = CLAMP(v, 50, 300) / 100.;
+    GdkDisplay *d = gdk_display_get_default(); GdkMonitor *m = gdk_display_get_primary_monitor(d); GdkRectangle g = { 0, 0, 1920, 1080 }; int s = 1, dpi = -1; if (!m) m = gdk_display_get_monitor(d, 0);
+    if (m) { gdk_monitor_get_geometry(m, &g); s = gdk_monitor_get_scale_factor(m); }
+    int h = MIN(g.width, g.height); double f = s > 1 ? (h * s >= 2000 ? 1.15 : 1) : floor((1 + .4 * (CLAMP(h, 1080, 2160) - 1080) / 1080) * 20 + .5) / 20;
+    g_object_get(gtk_settings_get_default(), "gtk-xft-dpi", &dpi, NULL); double q = dpi > 0 ? dpi / 1024. / 96 : 1;
+    *testo = q > 1 ? MAX(f / q, f > 1 ? 1.1 : 1) : f; return f;
+}
+static gboolean px_piu(const GMatchInfo *i, GString *r, gpointer x) { (void)x; char *n = g_match_info_fetch(i, 1); g_string_append_printf(r, "%dpx", MAX(vetro_px(atoi(n)), atoi(n) > 0)); g_free(n); return FALSE; }
 
 /* ================= servizi per i plugin ================= */
 char *vetro_testo(VetroContesto *c, const char *k, const char *def)
@@ -330,6 +347,7 @@ static void applica_stile(void)
         ".pezzo { background: alpha(@vetro_colore, %d.%02d); color: @vetro_testo; border-radius: %dpx; padding: 0 5px;"
         "  box-shadow: inset 0 0 0 1px alpha(@vetro_luce,.12), inset 0 1px alpha(@vetro_luce,.12); }\n"
         ".pezzo label { color: @vetro_testo; font-weight: 500; }\n"
+        ".pezzo .ora { font-weight: 600; } .pezzo label.sigla { color: @vetro_tenue; font-size: 85%%; } .pezzo label.caldo { color: #f0a45b; } .pezzo label.rovente { color: #ff7b72; font-weight: 700; }\n"
         ".voce { background: transparent; background-image: none; border: none; box-shadow: none; outline: none;"
         "  min-width: 0; min-height: 0; padding: 0 7px; margin: 4px 1px; border-radius: %dpx; color: @vetro_testo;"
         "  text-shadow: none; -gtk-icon-shadow: none; }\n"
@@ -381,6 +399,8 @@ static void applica_stile(void)
         "@keyframes vetro-avvio { from { opacity: .3; -gtk-icon-transform: scale(.72); } to { opacity: 1; -gtk-icon-transform: scale(1); } }\n"
         ".voce.avvio image { animation: vetro-avvio 520ms ease-in-out infinite alternate; }\n",
         colore, testo, ti->chiaro ? "#15161c" : "#ffffff", ti->chiaro ? "rgba(250,249,252,.96)" : "rgba(30,31,37,.94)", ti->chiaro ? "#5d5b66" : "#b9b7be", ti->chiaro ? "#7a7883" : "#8f8d95", ti->accento, ti->su, op / 100, op % 100, rg, MAX(rg - 4, 0), rg + 2);
+    if (ingr != 1) { static GRegex *re; if (!re) re = g_regex_new("\\b([0-9]+)px", 0, 0, NULL); char *t = g_regex_replace_eval(re, css, -1, 0, 0, px_piu, NULL, NULL); if (t) { g_free(css); css = t; } }
+    if (ingr_testo != 1) { char *t = g_strdup_printf("%s window.vetro-barra, window.vetro-popup { font-size: %d%%; }\n", css, (int)(ingr_testo * 100 + .5)); g_free(css); css = t; }
     char *utente = NULL;
     if (g_file_get_contents(file_stile, &utente, NULL, NULL)) { char *t = g_strconcat(css, utente, NULL); g_free(css); css = t; g_free(utente); }
     if (!stile) {
@@ -404,7 +424,7 @@ void vetro_indicatore(const char *icona, int valore, const char *testo)
     if (!conf || !si(conf, "aspetto", "indicatore", TRUE)) return;
     if (!ind.fin) {
         ind.fin = gtk_window_new(GTK_WINDOW_POPUP); rendi_trasparente(ind.fin); gtk_window_set_title(GTK_WINDOW(ind.fin), "vetro-indicatore"); gtk_window_set_type_hint(GTK_WINDOW(ind.fin), GDK_WINDOW_TYPE_HINT_NOTIFICATION); gtk_window_set_resizable(GTK_WINDOW(ind.fin), FALSE); gtk_style_context_add_class(gtk_widget_get_style_context(ind.fin), "vetro-popup");
-        GtkWidget *x = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14); gtk_style_context_add_class(gtk_widget_get_style_context(x), "vetro-foglio"); gtk_style_context_add_class(gtk_widget_get_style_context(x), "indicatore"); ind.ic = gtk_image_new(); gtk_image_set_pixel_size(GTK_IMAGE(ind.ic), 22); ind.barra = gtk_progress_bar_new(); gtk_widget_set_valign(ind.barra, GTK_ALIGN_CENTER); ind.lab = gtk_label_new(NULL);
+        GtkWidget *x = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14); gtk_style_context_add_class(gtk_widget_get_style_context(x), "vetro-foglio"); gtk_style_context_add_class(gtk_widget_get_style_context(x), "indicatore"); ind.ic = gtk_image_new(); gtk_image_set_pixel_size(GTK_IMAGE(ind.ic), vetro_px(22)); ind.barra = gtk_progress_bar_new(); gtk_widget_set_valign(ind.barra, GTK_ALIGN_CENTER); ind.lab = gtk_label_new(NULL);
         gtk_box_pack_start(GTK_BOX(x), ind.ic, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(x), ind.barra, TRUE, TRUE, 0); gtk_box_pack_start(GTK_BOX(x), ind.lab, FALSE, FALSE, 0); gtk_container_add(GTK_CONTAINER(ind.fin), x); gtk_widget_show_all(x); gtk_widget_realize(ind.fin); cairo_region_t *r = cairo_region_create(); gdk_window_input_shape_combine_region(gtk_widget_get_window(ind.fin), r, 0, 0); cairo_region_destroy(r);      /* i clic passano sotto */
     }
     char t[16]; g_snprintf(t, sizeof t, "%d%%", valore); gtk_image_set_from_icon_name(GTK_IMAGE(ind.ic), icona, GTK_ICON_SIZE_MENU); gtk_widget_set_visible(ind.barra, valore >= 0); if (valore >= 0) gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(ind.barra), CLAMP(valore, 0, 100) / 100.); gtk_label_set_text(GTK_LABEL(ind.lab), testo ? testo : t); gtk_label_set_width_chars(GTK_LABEL(ind.lab), valore >= 0 ? 4 : -1);
@@ -653,7 +673,7 @@ static int num(const char *g, const char *k, int def)
  * La configurazione non cambia: su uno schermo piu largo tornano da soli. */
 static void sfoltisci(Barra *b, gboolean v)
 {
-    static const char *const RINUNCE[] = { "sistema", "spazi", "lanciatori" };
+    static const char *const RINUNCE[] = { "sistema", "temperatura", "spazi", "lanciatori" };
     int posto = (v ? b->mon.height : b->mon.width) - 2 * b->margine - 120;      /* 120: un minimo per le finestre aperte */
     for (guint k = 0; k < G_N_ELEMENTS(RINUNCE); k++) {
         GtkRequisition r; gtk_widget_get_preferred_size(b->corpo, &r, NULL);
@@ -674,7 +694,7 @@ static void crea_barra(const char *g)
     if (!b->lato || !g_strv_contains(lati, b->lato)) { g_free(b->lato); b->lato = g_strdup("basso"); }
     b->allinea = g_key_file_get_string(conf, g, "allineamento", NULL);
     if (!b->allinea) b->allinea = g_strdup("centro");
-    b->spessore = CLAMP(num(g, "spessore", 38), 20, 128);
+    b->spessore = vetro_px(CLAMP(num(g, "spessore", 38), 20, 128));
     b->margine = CLAMP(num(g, "margine", 8), 0, 200);
     b->piena = si(conf, g, "larghezza_piena", TRUE);
     b->autonascondi = si(conf, g, "nascondi", FALSE);
@@ -739,6 +759,7 @@ static gboolean ricarica(gpointer x)
         if (conf) { g_key_file_unref(n); return G_SOURCE_REMOVE; }   /* resta quella valida */
         g_key_file_load_from_data(n, "[barra:principale]\ninizio=menu\ncentro=finestre\nfine=vassoio,orologio\n", -1, G_KEY_FILE_NONE, NULL);
     }
+    double te, f = vetro_ingrandimento(n, &te); if (f != ingr || te != ingr_testo) { rifa = TRUE; ingr = f; ingr_testo = te; }
     if (!rifa) {
         vetro_modi_sovrapponi(n); char *a = senza_aspetto(n), *b = senza_aspetto(conf); gboolean uguali = !strcmp(a, b); g_free(a); g_free(b);
         if (uguali) { g_key_file_unref(conf); conf = n; vetro_colori(conf, TRUE); applica_stile(); return G_SOURCE_REMOVE; }      /* solo colori, vetro o tempi: i plugin restano dove sono */
@@ -901,6 +922,7 @@ int main(int argc, char **argv)
     GdkScreen *s = gdk_screen_get_default();
     g_signal_connect_swapped(s, "monitors-changed", G_CALLBACK(pianifica_ricarica), NULL);
     g_signal_connect_swapped(s, "size-changed", G_CALLBACK(pianifica_ricarica), NULL);
+    g_signal_connect(gtk_settings_get_default(), "notify::gtk-xft-dpi", G_CALLBACK(rileggi_dopo), NULL);
     g_bus_own_name(G_BUS_TYPE_SESSION, "org.vetro.Pannello", G_BUS_NAME_OWNER_FLAGS_DO_NOT_QUEUE, NULL, nome_avuto, nome_perso, NULL, NULL);
     gtk_main();
     g_list_free_full(barre, barra_via);

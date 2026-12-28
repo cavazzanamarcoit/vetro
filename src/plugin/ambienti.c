@@ -18,13 +18,13 @@ static void scelto(GtkWidget *w, Amb *a) { const char *n = g_object_get_data(G_O
 static void modifica(GtkWidget *w, Amb *a) { (void)w; vetro_popup_chiudi(a->pop); lancia_compagno("vetro-pannello", "--preferenze ambienti"); }
 static GtkWidget *riga(Amb *a, const char *ic, const char *t, const char *sotto, gboolean attivo)
 {
-    GtkWidget *b = gtk_button_new(), *x = cassa(FALSE, 11), *v = cassa(TRUE, 0); classe(b, "tasto-piano"); gtk_widget_set_can_focus(b, FALSE); metti_in(x, figura(ic, 18), FALSE); GtkWidget *l = scritta(t, attivo ? "forte" : NULL); metti_in(v, l, TRUE); if (sotto) { l = scritta(sotto, "nota"); gtk_label_set_max_width_chars(GTK_LABEL(l), 34); gtk_label_set_line_wrap(GTK_LABEL(l), TRUE); gtk_label_set_ellipsize(GTK_LABEL(l), PANGO_ELLIPSIZE_NONE); metti_in(v, l, FALSE); }
-    metti_in(x, v, TRUE); if (attivo) metti_in(x, figura("object-select-symbolic", 16), FALSE); gtk_container_add(GTK_CONTAINER(b), x); if (attivo) classe(b, "pieno"); g_signal_connect(b, "clicked", G_CALLBACK(scelto), a); metti_in(a->cassa, b, FALSE); return b;
+    GtkWidget *b = gtk_button_new(), *x = cassa(FALSE, 11), *v = cassa(TRUE, 0); classe(b, "tasto-piano"); gtk_widget_set_can_focus(b, FALSE); metti_in(x, figura(ic, vetro_px(18)), FALSE); GtkWidget *l = scritta(t, attivo ? "forte" : NULL); metti_in(v, l, TRUE); if (sotto) { l = scritta(sotto, "nota"); gtk_label_set_max_width_chars(GTK_LABEL(l), 34); gtk_label_set_line_wrap(GTK_LABEL(l), TRUE); gtk_label_set_ellipsize(GTK_LABEL(l), PANGO_ELLIPSIZE_NONE); metti_in(v, l, FALSE); }
+    metti_in(x, v, TRUE); if (attivo) metti_in(x, figura("object-select-symbolic", vetro_px(16)), FALSE); gtk_container_add(GTK_CONTAINER(b), x); if (attivo) classe(b, "pieno"); g_signal_connect(b, "clicked", G_CALLBACK(scelto), a); metti_in(a->cassa, b, FALSE); return b;
 }
 static void apri(GtkWidget *b)
 {
     Amb *a = g_object_get_data(G_OBJECT(b), "amb");
-    if (!a->pop) { a->pop = vetro_popup(a->c, b); a->cassa = cassa(TRUE, 3); gtk_widget_set_size_request(a->cassa, 290, -1); gtk_container_add(GTK_CONTAINER(a->pop), a->cassa); }
+    if (!a->pop) { a->pop = vetro_popup(a->c, b); a->cassa = cassa(TRUE, 3); gtk_widget_set_size_request(a->cassa, vetro_px(290), -1); gtk_container_add(GTK_CONTAINER(a->pop), a->cassa); }
     if (!gtk_widget_get_visible(a->pop)) {
         svuota_cassa(a->cassa); const char *ora = vetro_ambiente(); char **g = vetro_ambienti(); GtkWidget *t = cassa(FALSE, 6), *m = tasto_piano("document-edit-symbolic", NULL, T("Crea e modifica gli ambienti", "Create and edit environments")); metti_in(t, scritta(T("Ambienti", "Environments"), "sezione"), TRUE); g_signal_connect(m, "clicked", G_CALLBACK(modifica), a); metti_in(t, m, FALSE); metti_in(a->cassa, t, FALSE);
         riga(a, "go-home-symbolic", T("Di base", "Base"), *g ? NULL : T("Con la matita ne crei altri: ognuno cambia solo ciò che decidi tu", "Use the pencil to create more: each one changes only what you choose"), !ora);

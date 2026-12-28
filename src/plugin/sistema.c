@@ -25,16 +25,16 @@ typedef struct { GtkWidget *b; guint t; unsigned long long tot, fermo; gboolean 
 
 static gboolean disegna(GtkWidget *w, cairo_t *c, Ind *n)
 {
-    double L = gtk_widget_get_allocated_width(w), H = gtk_widget_get_allocated_height(w), h = MIN(H, 18), y = (H - h) / 2, v = n->st[STORIA - 1]; GdkRGBA t, k = n->col;
+    double L = gtk_widget_get_allocated_width(w), H = gtk_widget_get_allocated_height(w), k0 = vetro_px(100) / 100., h = MIN(H, 18 * k0), y = (H - h) / 2, v = n->st[STORIA - 1]; GdkRGBA t, k = n->col;
     gtk_style_context_get_color(gtk_widget_get_style_context(w), gtk_widget_get_state_flags(w), &t);
     if (v > .88) gdk_rgba_parse(&k, "#ff7b72");           /* quasi pieno */
 #define TINTA(q, a) cairo_set_source_rgba(c, (q).red, (q).green, (q).blue, a)
     if (n->stile == BARRE) {
-        double x = L / 2, g = 6; cairo_set_line_cap(c, CAIRO_LINE_CAP_ROUND); cairo_set_line_width(c, g);
+        double x = L / 2, g = 6 * k0; cairo_set_line_cap(c, CAIRO_LINE_CAP_ROUND); cairo_set_line_width(c, g);
         TINTA(t, .18); cairo_move_to(c, x, y + g / 2); cairo_line_to(c, x, y + h - g / 2); cairo_stroke(c);
         TINTA(k, 1); cairo_move_to(c, x, y + h - g / 2 - (h - g) * v); cairo_line_to(c, x, y + h - g / 2); cairo_stroke(c);
     } else if (n->stile == ANELLI) {
-        double r = MIN(L, h) / 2 - 1.75; cairo_set_line_width(c, 3.2); cairo_set_line_cap(c, CAIRO_LINE_CAP_ROUND);
+        double r = MIN(L, h) / 2 - 1.75 * k0; cairo_set_line_width(c, 3.2 * k0); cairo_set_line_cap(c, CAIRO_LINE_CAP_ROUND);
         TINTA(t, .18); cairo_arc(c, L / 2, H / 2, r, 0, 2 * G_PI); cairo_stroke(c);
         TINTA(k, 1); cairo_arc(c, L / 2, H / 2, r, -G_PI / 2, -G_PI / 2 + 2 * G_PI * MAX(v, .01)); cairo_stroke(c);
     } else {
@@ -44,7 +44,7 @@ static gboolean disegna(GtkWidget *w, cairo_t *c, Ind *n)
                 double x = 1 + i * p, z = y + h - 1 - q * n->st[i], x0 = x - p, z0 = i ? y + h - 1 - q * n->st[i-1] : z;
                 if (i) cairo_curve_to(c, x0 + p / 2, z0, x - p / 2, z, x, z); else cairo_move_to(c, x, z);
             }
-            if (giro) { TINTA(k, 1); cairo_set_line_width(c, 1.5); cairo_stroke(c); }
+            if (giro) { TINTA(k, 1); cairo_set_line_width(c, 1.5 * k0); cairo_stroke(c); }
             else { cairo_line_to(c, L - 1, y + h); cairo_line_to(c, 1, y + h); cairo_close_path(c); TINTA(k, .24); cairo_fill(c); }
         }
     }
@@ -94,7 +94,7 @@ GtkWidget *vetro_crea(VetroContesto *c)
         if (!gdk_rgba_parse(&n->col, k)) gdk_rgba_parse(&n->col, i ? "#7fc0d0" : "#a99fe6");
         g_free(k);
         if (stile != TESTO) {
-            n->area = gtk_drawing_area_new(); gtk_widget_set_size_request(n->area, stile == BARRE ? 7 : stile == ANELLI ? 18 : c->verticale ? c->spessore - 12 : 46, c->verticale ? 20 : -1);
+            n->area = gtk_drawing_area_new(); gtk_widget_set_size_request(n->area, stile == BARRE ? vetro_px(7) : stile == ANELLI ? vetro_px(18) : c->verticale ? c->spessore - vetro_px(12) : vetro_px(46), c->verticale ? vetro_px(20) : -1);
             g_signal_connect(n->area, "draw", G_CALLBACK(disegna), n); gtk_box_pack_start(GTK_BOX(q), n->area, FALSE, FALSE, 0);
         }
         if (num) { n->lab = gtk_label_new(NULL); if (!c->verticale && stile != TESTO && !i) { gtk_label_set_width_chars(GTK_LABEL(n->lab), 3); gtk_label_set_xalign(GTK_LABEL(n->lab), 0); } gtk_box_pack_start(GTK_BOX(q), n->lab, FALSE, FALSE, 0); }

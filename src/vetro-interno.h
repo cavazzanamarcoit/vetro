@@ -16,6 +16,9 @@ void vetro_modi_sovrapponi(GKeyFile *conf);         /* le voci dell'ambiente att
 void vetro_modi_riletti(void);                      /* ambienti.ini e cambiato */
 gboolean vetro_modi_azione(const char *nome);
 
+/* vetro-pannello.c: quanto ingrandire le misure (1 = 100 %) e, a parte, il testo */
+double vetro_ingrandimento(GKeyFile *conf, double *testo);
+
 /* xfconf, in silenzio: se manca il canale o la voce non e un errore */
 GVariant *xf_leggi(const char *canale, const char *voce);
 void xf_scrivi(const char *canale, const char *voce, GVariant *v);      /* v NULL: toglie la voce */

@@ -118,7 +118,7 @@ if [ ! -e "$PRIMA/scorciatoie" ]; then
   "$BIN/vetro-scorciatoie" salva; f=$("$BIN/vetro-scorciatoie" copie | head -1)
   cp "$DATI/scorciatoie/copie/$f" "$PRIMA/scorciatoie"
 fi
-"$BIN/vetro-scorciatoie" doppioni --togli
+[ $SOLO = no ] || "$BIN/vetro-scorciatoie" doppioni --togli
 avvio vetro-scorciatoie "Vetro shortcut keeper" "Custode delle scorciatoie" servizio
 
 if [ $SOLO = si ]; then
@@ -222,33 +222,9 @@ Keywords[it]=sfondo;animazione;pannello;menu;finestre;scorciatoie;tastiera;tema;
 StartupWMClass=vetro-impostazioni
 D
 
-# --- scorciatoie: solo la prima volta, poi valgono quelle scelte dall'utente ---
-if [ ! -e "$PRIMA/tasti" ]; then
-C=/commands/custom; W=$BIN/vetro-finestre; M="$BIN/vetro-pannello --menu"
-tasto(){ xfconf-query -c xfce4-keyboard-shortcuts -p "$C/$1" -n -t string -s "$2"; }
-for k in Left Right Up Down Home End Page_Up Next; do xfconf-query -c xfce4-keyboard-shortcuts -p "/xfwm4/custom/<Super>KP_$k" -r 2>/dev/null || true; done
-sleep 1   # xfwm4 deve prima lasciare i tasti
-for k in "" KP_; do tasto "<Super>${k}Left" "$W sinistra"; tasto "<Super>${k}Right" "$W destra"; tasto "<Super>${k}Up" "$W sopra"; tasto "<Super>${k}Down" "$W sotto"; done
-tasto "<Super>KP_Home" "$W alto-sinistra"; tasto "<Super>KP_Page_Up" "$W alto-destra"; tasto "<Super>KP_End" "$W basso-sinistra"; tasto "<Super>KP_Next" "$W basso-destra"
-# le stesse caselle con BlocNum attivo
-set -- 4 sinistra 6 destra 8 sopra 2 sotto 7 alto-sinistra 9 alto-destra 1 basso-sinistra 3 basso-destra
-while [ $# -gt 0 ]; do tasto "<Super>KP_$1" "$W $2"; shift 2; done
-tasto "<Super>1" "$W terzo-sinistra"; tasto "<Super>2" "$W terzo-centro"; tasto "<Super>3" "$W terzo-destra"
-tasto "<Super>4" "$W due-terzi-sinistra"; tasto "<Super>5" "$W due-terzi-destra"; tasto "<Super>0" "$W in-tre"
-tasto "<Super>Return" "$W piena"; tasto "<Super>c" "$W centro"; tasto "<Super>BackSpace" "$W libera"
-# Super da solo lo gestisce il pannello: XFCE lo farebbe scattare anche con Super+altro
-xfconf-query -c xfce4-keyboard-shortcuts -p "$C/Super_L" -r 2>/dev/null || true
-tasto "<Alt>F1" "$M"; tasto "<Primary>Escape" "$M"
-touch "$PRIMA/tasti"
-fi
-# aggiunta dopo: la legenda, solo se il tasto e libero
-if [ ! -e "$PRIMA/tasti-legenda" ]; then
-xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>F1" >/dev/null 2>&1 || xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>F1" -n -t string -s "$BIN/vetro-pannello --legenda"
-touch "$PRIMA/tasti-legenda"
-fi
-# aggiunta dopo: la cronologia degli appunti, nel pannello e su Super+V se libero
+# --- pannello: i plugin aggiunti dopo la prima versione. Le scorciatoie le mette tutte vetro-tasti, piu sotto ---
+# la cronologia degli appunti
 if [ ! -e "$PRIMA/appunti" ]; then
-xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>v" >/dev/null 2>&1 || xfconf-query -c xfce4-keyboard-shortcuts -p "/commands/custom/<Super>v" -n -t string -s "$BIN/vetro-pannello --appunti"
 P=$CONF/vetro/pannello.ini
 if ! grep -qE '^(inizio|centro|fine) *=.*appunti' "$P"; then
   if grep -qE '^(inizio|centro|fine) *=.*legenda' "$P"; then sed -i -E '/^(inizio|centro|fine) *=/{s/legenda/appunti,legenda/;}' "$P"
@@ -256,46 +232,32 @@ if ! grep -qE '^(inizio|centro|fine) *=.*appunti' "$P"; then
 fi
 touch "$PRIMA/appunti"
 fi
-C=/commands/custom; K="xfconf-query -c xfce4-keyboard-shortcuts"; V=$BIN/vetro-pannello; P=$CONF/vetro/pannello.ini; Z='^(inizio|centro|fine) *='
-libero(){ $K -p "$C/$1" >/dev/null 2>&1 || $K -p "/xfwm4/custom/$1" >/dev/null 2>&1 || $K -p "$C/$1" -n -t string -s "$2"; }
+P=$CONF/vetro/pannello.ini; Z='^(inizio|centro|fine) *='
 c_e(){ grep -qE "$Z(.*[ ,|])? *$1 *([,|]|\$)" "$P"; }
 # nel pannello si aggiungono accanto a cio che c'e, senza togliere nulla
 accanto(){ c_e "$1" && return 0; for a in $3; do c_e "$a" && { if [ $2 = dopo ]; then r="$a,$1"; else r="$1,$a"; fi; sed -i -E "0,/$Z(.*[ ,|])? *$a *([,|]|\$)/s/(^[a-z]+ *= *|[,|] *)$a( *([,|]|\$))/\1$r\2/" "$P"; return 0; }; done; sed -i -E "0,/^fine *=/s/^(fine *=.*)\$/\1 | $1/" "$P"; }
 # aggiunti dopo: notifiche, controlli, musica, disposizioni, meteo, cattura
 if [ ! -e "$PRIMA/centro" ]; then
 cp "$P" "$PRIMA/pannello-precedente.ini"
-# Stamp cambia programma solo dove c'era ancora quello di XFCE
-stampa(){ case "$($K -p "$C/$1" 2>/dev/null || true)" in ""|"$2") $K -p "$C/$1" -n -t string -s "$3";; esac; }
-stampa Print xfce4-screenshooter "$BIN/vetro-cattura"; stampa "<Alt>Print" "xfce4-screenshooter -w" "$BIN/vetro-cattura finestra"; stampa "<Shift>Print" "xfce4-screenshooter -r" "$BIN/vetro-cattura schermo"
-libero "<Shift><Super>c" "$BIN/vetro-cattura colore"; libero "<Super>w" "$V --panoramica"; libero "<Super>a" "$V --controlli"; libero "<Super>n" "$V --notifiche"; libero "<Shift><Super>n" "$V --non-disturbare"
-for i in 1 2 3 4; do libero "<Alt><Super>$i" "$V --disposizione-$i"; done
-libero XF86AudioRaiseVolume "$V --volume-su"; libero XF86AudioLowerVolume "$V --volume-giu"; libero XF86AudioMute "$V --volume-muto"
-libero XF86AudioPlay "$V --musica-pausa"; libero XF86AudioNext "$V --musica-avanti"; libero XF86AudioPrev "$V --musica-indietro"
 accanto controlli dopo "batteria volume vassoio"; accanto notifiche dopo "orologio"; accanto meteo prima "orologio"; accanto disposizioni prima "appunti legenda meteo"
 c_e musica || sed -i -E '0,/^fine *= */s//&musica | /' "$P"
 touch "$PRIMA/centro"
 fi
-# aggiunti dopo: Alt+Tab con miniature, ambienti e profili, luminosita
+# aggiunti dopo: ambienti e profili, luminosita
 if [ ! -e "$PRIMA/ambienti" ]; then
-for t in "<Alt>Tab|cycle_windows_key|--finestra-dopo" "<Alt><Shift>Tab|cycle_reverse_windows_key|--finestra-prima" "<Shift><Alt>Tab|cycle_reverse_windows_key|--finestra-prima"; do
-  IFS='|' read -r k era ora <<<"$t"
-  [ "$($K -p "/xfwm4/custom/$k" 2>/dev/null || true)" = "$era" ] || continue
-  $K -p "/xfwm4/custom/$k" -r; sleep 1; [ "$k" = "<Alt>Tab" ] || k="<Shift><Alt>ISO_Left_Tab"      # con Maiusc il tasto Tab si chiama cosi
-  $K -p "$C/$k" -n -t string -s "$V $ora"
-done
-libero "<Super>m" "$V --ambienti"; for i in 1 2 3 4; do libero "<Primary><Super>$i" "$V --ambiente-$i"; done; libero "<Primary><Super>0" "$V --ambiente-base"
 accanto ambienti dopo "controlli batteria volume"
 # i tasti della luminosita passano a Vetro (che mostra l'indicatore) solo dove c'e uno schermo regolabile
 if [ -n "$(ls -A /sys/class/backlight 2>/dev/null)" ]; then
   imposta xfce4-power-manager /xfce4-power-manager/handle-brightness-keys bool false
-  libero XF86MonBrightnessUp "$V --luminosita-su"; libero XF86MonBrightnessDown "$V --luminosita-giu"
 fi
 touch "$PRIMA/ambienti"
 fi
-"$BIN/vetro-scorciatoie" salva
-# aggiunta dopo: lo schema dei tasti con Ctrl+Alt (vetro-tasti annulla rimette quello di prima)
+# aggiunto dopo: temperature di processore e scheda grafica
+if [ ! -e "$PRIMA/temperatura" ]; then accanto temperatura dopo "sistema"; touch "$PRIMA/temperatura"; fi
+# --- scorciatoie: si tolgono tutte quelle di prima e si mette lo schema di Vetro (vetro-tasti annulla le rimette).
+# Una volta sola: poi valgono quelle scelte dall'utente. "2": dalla 1.1, con un solo tasto per azione
 install -m755 tasti.sh "$BIN/vetro-tasti"
-if [ ! -e "$PRIMA/schema-tasti" ]; then "$BIN/vetro-tasti" applica && touch "$PRIMA/schema-tasti"; else parti vetro-scorciatoie servizio; fi
+if [ "$(cat "$PRIMA/schema-tasti" 2>/dev/null)" != 2 ]; then "$BIN/vetro-tasti" applica && echo 2 >"$PRIMA/schema-tasti"; else "$BIN/vetro-scorciatoie" salva; parti vetro-scorciatoie servizio; fi
 
 # --- cambio al volo ---
 pgrep -u "$(id -u)" -x xfdesktop >/dev/null && xfdesktop --quit || true

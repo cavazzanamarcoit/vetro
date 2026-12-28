@@ -33,7 +33,7 @@ static cairo_surface_t *tonda(GdkPixbuf *p, int lato, int sc, double r)      /* 
 static void mostra_foto(Mus *m)
 {
     int sc = gtk_widget_get_scale_factor(m->b); GtkWidget *w[] = { m->img, m->cop }; int l[] = { m->icona + 4, 104 };
-    for (int i = 0; i < 2; i++) { if (!w[i]) continue; if (m->foto) { cairo_surface_t *s = tonda(m->foto, l[i], sc, i ? 10 : 4); gtk_image_set_from_surface(GTK_IMAGE(w[i]), s); cairo_surface_destroy(s); } else { gtk_image_set_from_icon_name(GTK_IMAGE(w[i]), "audio-x-generic-symbolic", GTK_ICON_SIZE_MENU); gtk_image_set_pixel_size(GTK_IMAGE(w[i]), i ? 72 : m->icona); } }
+    for (int i = 0; i < 2; i++) { if (!w[i]) continue; if (m->foto) { cairo_surface_t *s = tonda(m->foto, l[i], sc, i ? 10 : 4); gtk_image_set_from_surface(GTK_IMAGE(w[i]), s); cairo_surface_destroy(s); } else { gtk_image_set_from_icon_name(GTK_IMAGE(w[i]), "audio-x-generic-symbolic", GTK_ICON_SIZE_MENU); gtk_image_set_pixel_size(GTK_IMAGE(w[i]), i ? vetro_px(72) : m->icona); } }
 }
 static void foto_letta(Mus *m, GdkPixbuf *p) { g_clear_object(&m->foto); m->foto = p; mostra_foto(m); }
 typedef struct { Mus *m; char *url; } Scarica;
@@ -130,7 +130,7 @@ static void mostra(Mus *m)
     const char *t = l->titolo && *l->titolo ? l->titolo : l->id; gtk_label_set_text(GTK_LABEL(m->lab), t); char *s = l->chi && *l->chi ? g_strdup_printf("%s\n%s", t, l->chi) : g_strdup(t); gtk_widget_set_tooltip_text(m->b, s); g_free(s); classe_se(m->b, "tenue", l->stato < 2); prendi_foto(m, l->arte);
     if (!m->pop) return;
     gtk_label_set_text(GTK_LABEL(m->tit), t); gtk_label_set_text(GTK_LABEL(m->chi), l->chi ? l->chi : ""); gtk_label_set_text(GTK_LABEL(m->alb), l->album && *l->album ? l->album : l->id); gtk_widget_set_visible(m->chi, l->chi && *l->chi);
-    gtk_button_set_image(GTK_BUTTON(m->play), figura(l->stato == 2 ? "media-playback-pause-symbolic" : "media-playback-start-symbolic", 24)); gtk_widget_set_sensitive(m->prec, l->indietro); gtk_widget_set_sensitive(m->succ, l->avanti); gtk_widget_set_visible(m->riga_pos, l->lungo > 0); gtk_widget_set_sensitive(m->pos, l->cerca);
+    gtk_button_set_image(GTK_BUTTON(m->play), figura(l->stato == 2 ? "media-playback-pause-symbolic" : "media-playback-start-symbolic", vetro_px(24))); gtk_widget_set_sensitive(m->prec, l->indietro); gtk_widget_set_sensitive(m->succ, l->avanti); gtk_widget_set_visible(m->riga_pos, l->lungo > 0); gtk_widget_set_sensitive(m->pos, l->cerca);
     int n = 0; for (GList *i = m->lett; i; i = i->next) n += ((Lett *)i->data)->stato > 0; gtk_widget_set_visible(m->altro, n > 1);
 }
 static void su_play(GtkWidget *b, Mus *m) { (void)b; comando(m, "PlayPause"); }
@@ -142,18 +142,18 @@ static void su_altro(GtkWidget *b, Mus *m)      /* passa al lettore dopo, fra qu
     do { j = j->next ? j->next : m->lett; } while (j != i && !((Lett *)j->data)->stato); m->ora = m->voluto = j->data; mostra(m); chiedi_pos(m);
 }
 static void chiuso(Mus *m) { if (m->giro) g_source_remove(m->giro); m->giro = 0; }
-static GtkWidget *grande(const char *ic, GCallback f, Mus *m) { GtkWidget *b = gtk_button_new(); classe(b, "tasto-piano"); gtk_widget_set_can_focus(b, FALSE); gtk_button_set_always_show_image(GTK_BUTTON(b), TRUE); gtk_button_set_image(GTK_BUTTON(b), figura(ic, 20)); g_signal_connect(b, "clicked", f, m); return b; }
+static GtkWidget *grande(const char *ic, GCallback f, Mus *m) { GtkWidget *b = gtk_button_new(); classe(b, "tasto-piano"); gtk_widget_set_can_focus(b, FALSE); gtk_button_set_always_show_image(GTK_BUTTON(b), TRUE); gtk_button_set_image(GTK_BUTTON(b), figura(ic, vetro_px(20))); g_signal_connect(b, "clicked", f, m); return b; }
 static void apri(GtkWidget *b)
 {
     Mus *m = g_object_get_data(G_OBJECT(b), "mus"); if (!m->ora) return;
     if (!m->pop) {
         m->pop = vetro_popup(contesto_di(b), b); GtkWidget *v = cassa(TRUE, 10), *x = cassa(FALSE, 14), *t = cassa(TRUE, 3), *c = cassa(FALSE, 6), *cima = cassa(FALSE, 4);
-        m->cop = gtk_image_new(); gtk_widget_set_size_request(m->cop, 104, 104); m->tit = scritta("", "titolo"); m->chi = scritta("", NULL); m->alb = scritta("", "nota"); gtk_widget_set_no_show_all(m->chi, TRUE); gtk_label_set_line_wrap(GTK_LABEL(m->tit), TRUE); gtk_label_set_lines(GTK_LABEL(m->tit), 2); gtk_label_set_max_width_chars(GTK_LABEL(m->tit), 10);
+        m->cop = gtk_image_new(); gtk_widget_set_size_request(m->cop, vetro_px(104), vetro_px(104)); m->tit = scritta("", "titolo"); m->chi = scritta("", NULL); m->alb = scritta("", "nota"); gtk_widget_set_no_show_all(m->chi, TRUE); gtk_label_set_line_wrap(GTK_LABEL(m->tit), TRUE); gtk_label_set_lines(GTK_LABEL(m->tit), 2); gtk_label_set_max_width_chars(GTK_LABEL(m->tit), 10);
         m->altro = tasto_piano("view-more-symbolic", NULL, T("Altro lettore", "Other player")); gtk_widget_set_no_show_all(m->altro, TRUE); gtk_container_foreach(GTK_CONTAINER(m->altro), (GtkCallback)(void (*)(void))gtk_widget_show_all, NULL); gtk_widget_set_valign(m->altro, GTK_ALIGN_START); g_signal_connect(m->altro, "clicked", G_CALLBACK(su_altro), m); metti_in(cima, m->tit, TRUE); metti_in(cima, m->altro, FALSE);
         m->prec = grande("media-skip-backward-symbolic", G_CALLBACK(su_prec), m); m->play = grande("media-playback-start-symbolic", G_CALLBACK(su_play), m); m->succ = grande("media-skip-forward-symbolic", G_CALLBACK(su_succ), m); metti_in(c, m->prec, FALSE); metti_in(c, m->play, FALSE); metti_in(c, m->succ, FALSE); gtk_widget_set_margin_start(c, 0);
         metti_in(t, cima, FALSE); metti_in(t, m->chi, FALSE); metti_in(t, m->alb, FALSE); gtk_box_pack_end(GTK_BOX(t), c, FALSE, FALSE, 0); metti_in(x, m->cop, FALSE); metti_in(x, t, TRUE); metti_in(v, x, FALSE);
         m->riga_pos = cassa(FALSE, 8); m->pos = gtk_scale_new_with_range(GTK_ORIENTATION_HORIZONTAL, 0, 1, .01); gtk_scale_set_draw_value(GTK_SCALE(m->pos), FALSE); gtk_widget_set_can_focus(m->pos, FALSE); g_signal_connect(m->pos, "value-changed", G_CALLBACK(spostato), m); m->t1 = scritta("0:00", "nota"); m->t2 = scritta("0:00", "nota"); metti_in(m->riga_pos, m->t1, FALSE); metti_in(m->riga_pos, m->pos, TRUE); metti_in(m->riga_pos, m->t2, FALSE); gtk_widget_show_all(m->riga_pos); gtk_widget_set_no_show_all(m->riga_pos, TRUE); metti_in(v, m->riga_pos, FALSE);
-        gtk_widget_set_size_request(v, 370, -1); gtk_container_add(GTK_CONTAINER(m->pop), v); g_signal_connect_swapped(m->pop, "hide", G_CALLBACK(chiuso), m); mostra_foto(m); mostra(m);
+        gtk_widget_set_size_request(v, vetro_px(370), -1); gtk_container_add(GTK_CONTAINER(m->pop), v); g_signal_connect_swapped(m->pop, "hide", G_CALLBACK(chiuso), m); mostra_foto(m); mostra(m);
     }
     if (!gtk_widget_get_visible(m->pop)) { chiedi_pos(m); if (!m->giro) m->giro = g_timeout_add(1000, chiedi_pos, m); }
     vetro_popup_alterna(m->pop);

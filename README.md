@@ -16,7 +16,7 @@ Written in plain C, with one rule: everything answers immediately and costs noth
 
 You need XFCE 4.16 or later on X11. Inside your XFCE session, without `sudo`:
 
-1. Download `vetro-1.0.0-x86_64.tar.xz` from the [Releases page](../../releases) and extract it.
+1. Download `vetro-1.1.0-x86_64.tar.xz` from the [Releases page](../../releases) and extract it.
 2. Open a terminal in the folder and run:
 
 ```sh
@@ -102,7 +102,9 @@ window, a letter to open something. Shift gives the variant. **Ctrl + Alt + H sh
 | Alt + Tab | Switch windows, with thumbnails |
 | Ctrl + Alt + ← / → | Previous / next workspace (with Shift, bring the window along) |
 | Ctrl + Alt + ↑ / ↓ | All the windows / the desktop |
-| Alt + keypad 1…9 | Go to that workspace |
+| Ctrl + 1…4 | Go to that workspace |
+| Alt + − | Close the window |
+| Alt + F9 / F10 / F11 | Minimize / maximize / full screen |
 
 The keypad is a map of the screen, whether Num Lock is on or off:
 
@@ -111,7 +113,7 @@ The keypad is a map of the screen, whether Num Lock is on or off:
 | 7 corner | 8 top half | 9 corner |
 | 4 left half; again one third, then two thirds | 5 centered; again the center third | 6 like 4, on the right |
 | 1 corner | 2 bottom half | 3 corner |
-| 0 as it was | Enter whole area | + / − wider and narrower, neighbors included (the main keyboard works too) |
+| 0 as it was | Enter whole area | + / − wider and narrower, neighbors included |
 
 | Ctrl + Alt + | Action |
 |---|---|
@@ -121,14 +123,21 @@ The keypad is a map of the screen, whether Num Lock is on or off:
 | L, H | Lock the screen, show the keys |
 | 1…4 / 0 above the letters | Environment / base environment (Shift + 1…4: saved layouts) |
 
-No keypad? Alt + Shift + arrows place the window in the halves. Print, Alt + Print and Shift + Print capture an area,
+On laptops the halves are on Alt + Shift + arrows and + / − are those of the main keyboard. Print, Alt + Print and Shift + Print capture an area,
 the window, the screen. Alt + drag moves a window, Alt + right drag resizes it.
 
 Good to know:
 
-- The scheme replaces your current shortcuts after backing them up. `vetro-tasti annulla` puts them back,
-  `vetro-tasti applica` activates the scheme again. To change single keys use Vetro settings › Shortcuts.
-- It also disables Ctrl + Alt + Backspace, which would kill the session.
+- **One key per action.** With two, XFCE's window manager listens to either of them at random. So the installer removes
+  *all* your previous shortcuts, custom ones included, after backing them up. It keeps your terminal, file manager and
+  lock commands, and special keys that Vetro does not use (mail, calculator...). `vetro-tasti annulla` puts everything
+  back, `vetro-tasti applica` activates the scheme again (`VETRO_TASTIERINO=si` or `no` in front of it: with or without
+  a keypad). To change single keys use Vetro settings › Shortcuts:
+  it lists every action of XFCE and Vetro, workspaces 1 to 12 included, with a search box, and you can add your own
+  commands.
+- Some browsers use Ctrl + 1…4 for their tabs: here the workspace wins. Ctrl + Tab still works there.
+- In a virtual machine + and − are those of the main keyboard: the host may keep the keypad ones for itself.
+- The scheme also disables Ctrl + Alt + Backspace, which would kill the session.
 - Some editors (JetBrains, VS Code) use Ctrl + Alt combinations of their own: the desktop ones win.
 
 ## Features
@@ -159,7 +168,7 @@ single picture across. `vetro-sfondo --misura` tells how much each one weighs on
   without formatting, Ctrl + P pins. Entries marked as passwords by the program that copies them are skipped.
 - **Notifications** with history and *do not disturb*. Remove the plugin and XFCE's own come back.
 - **Quick controls:** Wi-Fi, Bluetooth, volume, audio output, brightness, night light. Only what your computer has.
-- **Music, weather, calendar, timer, CPU and memory**, and a plugin that shows the output of any command.
+- **Music, weather, calendar, timer, CPU and memory, temperatures of CPU and graphics card**, and a plugin that shows the output of any command.
 
 ### Environments and profiles
 

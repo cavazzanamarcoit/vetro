@@ -12,16 +12,6 @@ G_MODULE_EXPORT const char vetro_opzioni[] =
 typedef struct { GtkWidget *b, *pop, *corpo; VetroContesto *c; } Leg;
 
 static void classe(GtkWidget *w, const char *k) { gtk_style_context_add_class(gtk_widget_get_style_context(w), k); }
-static GtkWidget *combinazione(const char *acc)      /* Super+C diventa due tasti disegnati */
-{
-    GtkWidget *b = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 3); guint k; GdkModifierType m; char *base, *mod;
-    if (!leggibile(acc, &k, &m)) { base = g_strdup(acc); mod = g_strdup(""); } else { base = nome_tasto(k, m); mod = m ? gtk_accelerator_get_label(0, m) : g_strdup(""); }
-    char **v = g_strsplit(mod, "+", -1);
-    for (int i = 0; v[i]; i++) if (*v[i]) { GtkWidget *l = gtk_label_new(v[i]); classe(l, "tasto"); gtk_box_pack_start(GTK_BOX(b), l, FALSE, FALSE, 0); }
-    GtkWidget *l = gtk_label_new(base); classe(l, "tasto"); gtk_box_pack_start(GTK_BOX(b), l, FALSE, FALSE, 0);
-    g_strfreev(v); g_free(base); g_free(mod); gtk_widget_set_valign(b, GTK_ALIGN_CENTER);
-    return b;
-}
 static GtkWidget *riga(const char *nome, GtkWidget *tasti)
 {
     GtkWidget *r = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 14), *l = gtk_label_new(nome); gtk_label_set_xalign(GTK_LABEL(l), 0); gtk_label_set_ellipsize(GTK_LABEL(l), PANGO_ELLIPSIZE_END); gtk_label_set_max_width_chars(GTK_LABEL(l), 34);
@@ -35,7 +25,7 @@ static void riempi(Leg *g)
 {
     gtk_container_foreach(GTK_CONTAINER(g->corpo), (GtkCallback)(void (*)(void))gtk_widget_destroy, NULL);
     GVariant *t = tutti_i_tasti(); GList *sez = NULL; GtkWidget *s = NULL; int righe = 0, tot = 0, nc = CLAMP(vetro_numero(g->c, "colonne", 3), 1, 4);
-    GdkRectangle sc; gdk_monitor_get_workarea(gdk_display_get_monitor_at_window(gtk_widget_get_display(g->b), gtk_widget_get_window(g->b)), &sc); nc = CLAMP((sc.width - 60) / 335, 1, nc);      /* meno colonne sugli schermi stretti */
+    GdkRectangle sc; gdk_monitor_get_workarea(gdk_display_get_monitor_at_window(gtk_widget_get_display(g->b), gtk_widget_get_window(g->b)), &sc); nc = CLAMP((sc.width - 60) / vetro_px(335), 1, nc);      /* meno colonne sugli schermi stretti */
 #define CHIUDI_SEZ() do { if (s && righe) { g_object_set_data(G_OBJECT(s), "righe", GINT_TO_POINTER(righe + 2)); sez = g_list_append(sez, s); tot += righe + 2; } else if (s) { g_object_ref_sink(s); g_object_unref(s); } } while (0)
     char *f = g_build_filename(g_get_user_config_dir(), "vetro", "finestre.ini", NULL), *ini = NULL; g_file_get_contents(f, &ini, NULL, NULL); gboolean misura = ini && g_regex_match_simple("^ *tasti_misura *= *si", ini, G_REGEX_MULTILINE, 0); g_free(f); g_free(ini);      /* + e - del tastierino non passano da XFCE */
     for (int i = 0; i < N_AZIONI; i++) {

@@ -150,7 +150,7 @@ static void apri(GtkWidget *b)
     Dis *d = dis(b);
     if (!d->pop) {
         d->pop = vetro_popup(contesto_di(b), b); GtkWidget *v = cassa(TRUE, 9), *x = cassa(FALSE, 6), *s = tasto_piano("document-save-symbolic", T("Salva", "Save"), T("Ricorda le finestre di adesso", "Remember the current windows")); d->lista = cassa(TRUE, 2); d->campo = gtk_entry_new(); gtk_entry_set_placeholder_text(GTK_ENTRY(d->campo), T("Nome della disposizione", "Layout name")); d->nota = scritta("", "nota"); classe(s, "pieno");
-        metti_in(x, d->campo, TRUE); metti_in(x, s, FALSE); metti_in(v, scritta(T("Disposizioni", "Layouts"), "titolo"), FALSE); metti_in(v, d->lista, FALSE); metti_in(v, d->nota, FALSE); metti_in(v, x, FALSE); gtk_widget_set_size_request(v, 340, -1); gtk_container_add(GTK_CONTAINER(d->pop), v); g_signal_connect(d->campo, "activate", G_CALLBACK(su_nuova), d); g_signal_connect(s, "clicked", G_CALLBACK(su_nuova), d);
+        metti_in(x, d->campo, TRUE); metti_in(x, s, FALSE); metti_in(v, scritta(T("Disposizioni", "Layouts"), "titolo"), FALSE); metti_in(v, d->lista, FALSE); metti_in(v, d->nota, FALSE); metti_in(v, x, FALSE); gtk_widget_set_size_request(v, vetro_px(340), -1); gtk_container_add(GTK_CONTAINER(d->pop), v); g_signal_connect(d->campo, "activate", G_CALLBACK(su_nuova), d); g_signal_connect(s, "clicked", G_CALLBACK(su_nuova), d);
     }
     if (!gtk_widget_get_visible(d->pop)) riempi(d);
     vetro_popup_alterna(d->pop); if (gtk_widget_get_visible(d->pop)) gtk_widget_grab_focus(d->campo);

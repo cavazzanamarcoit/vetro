@@ -160,8 +160,8 @@ static GtkWidget *crea_riga(Riga *r, GIcon *ic, const char *titolo, const char *
 {
     GtkWidget *w = gtk_list_box_row_new(), *x = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12), *t = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0), *n = gtk_label_new(titolo);
     GtkWidget *im = ic ? gtk_image_new_from_gicon(ic, GTK_ICON_SIZE_DND) : gtk_image_new_from_icon_name("application-x-executable", GTK_ICON_SIZE_DND);
-    if (r->gruppo == G_EMOJI) { g_object_ref_sink(im); gtk_widget_destroy(im); g_object_unref(im); im = gtk_label_new(NULL); char *mk = g_markup_printf_escaped("<span size=\"19000\">%s</span>", r->copia); gtk_label_set_markup(GTK_LABEL(im), mk); g_free(mk); gtk_widget_set_size_request(im, 30, -1); }
-    gtk_widget_set_can_focus(w, FALSE); if (GTK_IS_IMAGE(im)) gtk_image_set_pixel_size(GTK_IMAGE(im), 30); gtk_widget_set_valign(t, GTK_ALIGN_CENTER);
+    if (r->gruppo == G_EMOJI) { g_object_ref_sink(im); gtk_widget_destroy(im); g_object_unref(im); im = gtk_label_new(NULL); char *mk = g_markup_printf_escaped("<span size=\"19000\">%s</span>", r->copia); gtk_label_set_markup(GTK_LABEL(im), mk); g_free(mk); gtk_widget_set_size_request(im, vetro_px(30), -1); }
+    gtk_widget_set_can_focus(w, FALSE); if (GTK_IS_IMAGE(im)) gtk_image_set_pixel_size(GTK_IMAGE(im), vetro_px(30)); gtk_widget_set_valign(t, GTK_ALIGN_CENTER);
     gtk_label_set_xalign(GTK_LABEL(n), 0); gtk_label_set_ellipsize(GTK_LABEL(n), PANGO_ELLIPSIZE_END); gtk_box_pack_start(GTK_BOX(t), n, FALSE, FALSE, 0);
     if (sotto && *sotto) {
         GtkWidget *q = gtk_label_new(NULL); char *mk = g_markup_printf_escaped("<small>%s</small>", sotto); gtk_label_set_markup(GTK_LABEL(q), mk); g_free(mk);
@@ -221,7 +221,7 @@ static void riempi(Menu *m)
     g_list_free(l);
     for (int i = 0; i < N_CAT; i++) if (viste & (1u << i)) {
         GtkWidget *w = gtk_list_box_row_new(), *x = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 9), *n = gtk_label_new(TD(CAT[i].nome)); GIcon *ic = g_themed_icon_new_with_default_fallbacks(CAT[i].icona);
-        GtkWidget *im = gtk_image_new_from_gicon(ic, GTK_ICON_SIZE_MENU); gtk_image_set_pixel_size(GTK_IMAGE(im), 16); g_object_unref(ic);
+        GtkWidget *im = gtk_image_new_from_gicon(ic, GTK_ICON_SIZE_MENU); gtk_image_set_pixel_size(GTK_IMAGE(im), vetro_px(16)); g_object_unref(ic);
         gtk_label_set_xalign(GTK_LABEL(n), 0); gtk_box_pack_start(GTK_BOX(x), im, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(x), n, TRUE, TRUE, 0);
         gtk_widget_set_can_focus(w, FALSE); gtk_container_add(GTK_CONTAINER(w), x); g_object_set_data(G_OBJECT(w), "cat", GINT_TO_POINTER(i)); gtk_container_add(GTK_CONTAINER(m->cat), w);
     }
@@ -463,6 +463,8 @@ static gboolean tasto(GtkWidget *w, GdkEventKey *e, Menu *m)
     return TRUE;
 }
 static GtkWidget *scorrevole(GtkWidget *l) { GtkWidget *s = gtk_scrolled_window_new(NULL, NULL); gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(s), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC); gtk_container_add(GTK_CONTAINER(s), l); return s; }
+/* Il "pannello di controllo" di XFCE, a portata di clic come nel suo menu */
+static void impostazioni_xfce(GtkWidget *b, Menu *m) { (void)b; vetro_popup_chiudi(m->pop); vetro_lancia("exec xfce4-settings-manager"); }
 /* Costruisce il foglio e lo riporta allo stato iniziale. Si fa in anticipo, a riposo:
  * rifare e misurare cento righe al momento del clic si sentirebbe. */
 static void prepara(Menu *m)
@@ -472,14 +474,16 @@ static void prepara(Menu *m)
         m->pop = vetro_popup(m->c, b); GtkWidget *x = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10), *o = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10), *n = gtk_label_new(T("Nessun risultato", "No results"));
         m->cerca = gtk_search_entry_new(); gtk_entry_set_placeholder_text(GTK_ENTRY(m->cerca), m->file ? T("Cerca applicazioni e file", "Search applications and files") : T("Cerca un'applicazione", "Search for an application"));
         m->lista = gtk_list_box_new(); m->cat = gtk_list_box_new(); m->sw = scorrevole(m->lista); m->swcat = scorrevole(m->cat); m->nota = gtk_label_new(NULL);
-        gtk_widget_set_can_focus(m->lista, FALSE); gtk_widget_set_can_focus(m->cat, FALSE); gtk_widget_set_size_request(m->swcat, 158, -1);
+        gtk_widget_set_can_focus(m->lista, FALSE); gtk_widget_set_can_focus(m->cat, FALSE); gtk_widget_set_size_request(m->swcat, vetro_px(158), -1);
         GdkRectangle sc; gdk_monitor_get_workarea(gdk_display_get_monitor_at_window(gtk_widget_get_display(m->b), gtk_widget_get_window(m->b)), &sc);      /* mai piu grande dello schermo */
-        gtk_widget_set_size_request(x, MIN(CLAMP(vetro_numero(m->c, "larghezza", 600), 320, 1600), sc.width - 40), MIN(CLAMP(vetro_numero(m->c, "altezza", 520), 200, 1600), sc.height - 40));
+        gtk_widget_set_size_request(x, MIN(vetro_px(CLAMP(vetro_numero(m->c, "larghezza", 600), 320, 1600)), sc.width - 40), MIN(vetro_px(CLAMP(vetro_numero(m->c, "altezza", 520), 200, 1600)), sc.height - 40));
         gtk_style_context_add_class(gtk_widget_get_style_context(m->nota), "nota"); gtk_style_context_add_class(gtk_widget_get_style_context(n), "tenue"); g_object_set(n, "margin", 30, NULL); gtk_widget_show(n);
         gtk_list_box_set_placeholder(GTK_LIST_BOX(m->lista), n); gtk_style_context_add_class(gtk_widget_get_style_context(m->cat), "categorie");
         gtk_list_box_set_filter_func(GTK_LIST_BOX(m->lista), filtra, m, NULL); gtk_list_box_set_sort_func(GTK_LIST_BOX(m->lista), ordina, m, NULL); gtk_list_box_set_header_func(GTK_LIST_BOX(m->lista), sezioni, m, NULL);
         gtk_box_pack_start(GTK_BOX(o), m->swcat, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(o), m->sw, TRUE, TRUE, 0);
-        gtk_box_pack_start(GTK_BOX(x), m->cerca, FALSE, FALSE, 0); gtk_box_pack_start(GTK_BOX(x), o, TRUE, TRUE, 0); gtk_box_pack_start(GTK_BOX(x), m->nota, FALSE, FALSE, 0); gtk_container_add(GTK_CONTAINER(m->pop), x);
+        GtkWidget *su = cassa(FALSE, 8); metti_in(su, m->cerca, TRUE); char *gi = g_find_program_in_path("xfce4-settings-manager");
+        if (gi) { GtkWidget *im = tasto_piano("preferences-system-symbolic", NULL, T("Gestore delle impostazioni", "Settings Manager")); gtk_widget_set_can_focus(im, FALSE); g_signal_connect(im, "clicked", G_CALLBACK(impostazioni_xfce), m); metti_in(su, im, FALSE); g_free(gi); }
+        metti_in(x, su, FALSE); gtk_box_pack_start(GTK_BOX(x), o, TRUE, TRUE, 0); gtk_box_pack_start(GTK_BOX(x), m->nota, FALSE, FALSE, 0); gtk_container_add(GTK_CONTAINER(m->pop), x);
         g_signal_connect(m->cerca, "changed", G_CALLBACK(cercato), m); g_signal_connect(m->cerca, "activate", G_CALLBACK(invio), m); g_signal_connect(m->cerca, "key-press-event", G_CALLBACK(tasto), m);
         g_signal_connect(m->lista, "row-activated", G_CALLBACK(avvia), m); g_signal_connect(m->cat, "row-selected", G_CALLBACK(scelta_cat), m); g_signal_connect(m->cat, "button-press-event", G_CALLBACK(premi_cat), NULL); g_signal_connect_swapped(m->pop, "hide", G_CALLBACK(chiuso), m); m->vecchio = TRUE;
     }

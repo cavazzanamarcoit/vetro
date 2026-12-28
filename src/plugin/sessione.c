@@ -18,7 +18,7 @@ static void clic(GtkWidget *b, VetroContesto *c)
         for (guint i = 0; i < G_N_ELEMENTS(VOCI); i++) {
             GtkWidget *v = vetro_pulsante(NULL, 0, NULL), *r = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
             gtk_box_pack_start(GTK_BOX(r), gtk_image_new_from_icon_name(VOCI[i].i, GTK_ICON_SIZE_MENU), FALSE, FALSE, 4);
-            gtk_box_pack_start(GTK_BOX(r), gtk_label_new(TD(VOCI[i].t)), FALSE, FALSE, 0); gtk_widget_set_size_request(r, 140, 28);
+            gtk_box_pack_start(GTK_BOX(r), gtk_label_new(TD(VOCI[i].t)), FALSE, FALSE, 0); gtk_widget_set_size_request(r, vetro_px(140), vetro_px(28));
             gtk_container_add(GTK_CONTAINER(v), r); g_signal_connect(v, "clicked", G_CALLBACK(fai), (gpointer)VOCI[i].c);
             gtk_box_pack_start(GTK_BOX(x), v, FALSE, FALSE, 0);
         }

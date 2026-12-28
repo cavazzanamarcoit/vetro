@@ -33,6 +33,10 @@ char    *vetro_testo(VetroContesto *c, const char *chiave, const char *predefini
 int      vetro_numero(VetroContesto *c, const char *chiave, int predefinito);
 gboolean vetro_si(VetroContesto *c, const char *chiave, gboolean predefinito);
 
+/* Una misura in pixel, ingrandita come il resto del pannello (Aspetto > Grandezza).
+ * spessore e icona del contesto lo sono gia. */
+int vetro_px(int n);
+
 /* Pulsante piatto nello stile del pannello */
 GtkWidget *vetro_pulsante(const char *icona, int lato, const char *suggerimento);
 

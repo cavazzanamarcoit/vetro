@@ -251,10 +251,10 @@ static void apri(GtkWidget *b)
     Camp *c = g_object_get_data(G_OBJECT(b), "camp");
     if (!c->pop) {
         c->pop = vetro_popup(contesto_di(b), b); GtkWidget *v = cassa(TRUE, 10), *x = cassa(FALSE, 8), *y = cassa(FALSE, 8); c->svuota = tasto_piano(NULL, T("Svuota", "Clear"), NULL); c->inter = gtk_switch_new(); gtk_widget_set_can_focus(c->inter, FALSE); gtk_widget_set_valign(c->inter, GTK_ALIGN_CENTER);
-        metti_in(x, scritta(T("Notifiche", "Notifications"), "titolo"), TRUE); metti_in(x, c->svuota, FALSE); metti_in(y, figura("notification-disabled-symbolic", 16), FALSE); metti_in(y, scritta(T("Non disturbare", "Do not disturb"), NULL), TRUE); metti_in(y, c->inter, FALSE);
-        c->lista = cassa(TRUE, 0); c->sw = gtk_scrolled_window_new(NULL, NULL); gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(c->sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC); gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(c->sw), TRUE); gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(c->sw), 460); gtk_container_add(GTK_CONTAINER(c->sw), c->lista);
+        metti_in(x, scritta(T("Notifiche", "Notifications"), "titolo"), TRUE); metti_in(x, c->svuota, FALSE); metti_in(y, figura("notification-disabled-symbolic", vetro_px(16)), FALSE); metti_in(y, scritta(T("Non disturbare", "Do not disturb"), NULL), TRUE); metti_in(y, c->inter, FALSE);
+        c->lista = cassa(TRUE, 0); c->sw = gtk_scrolled_window_new(NULL, NULL); gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(c->sw), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC); gtk_scrolled_window_set_propagate_natural_height(GTK_SCROLLED_WINDOW(c->sw), TRUE); gtk_scrolled_window_set_max_content_height(GTK_SCROLLED_WINDOW(c->sw), vetro_px(460)); gtk_container_add(GTK_CONTAINER(c->sw), c->lista);
         c->vuoto = gtk_label_new(T("Nessuna notifica", "No notifications")); classe(c->vuoto, "tenue"); g_object_set(c->vuoto, "margin", 26, NULL); gtk_widget_set_no_show_all(c->vuoto, TRUE); gtk_widget_set_no_show_all(c->sw, TRUE); gtk_widget_show(c->lista); gtk_container_foreach(GTK_CONTAINER(c->sw), (GtkCallback)(void (*)(void))gtk_widget_show, NULL);
-        metti_in(v, x, FALSE); metti_in(v, c->sw, TRUE); metti_in(v, c->vuoto, FALSE); metti_in(v, y, FALSE); gtk_widget_set_size_request(v, 360, -1); gtk_container_add(GTK_CONTAINER(c->pop), v);
+        metti_in(v, x, FALSE); metti_in(v, c->sw, TRUE); metti_in(v, c->vuoto, FALSE); metti_in(v, y, FALSE); gtk_widget_set_size_request(v, vetro_px(360), -1); gtk_container_add(GTK_CONTAINER(c->pop), v);
         g_signal_connect(c->inter, "notify::active", G_CALLBACK(su_silenzio), c); g_signal_connect(c->svuota, "clicked", G_CALLBACK(su_svuota), NULL);
     }
     if (!gtk_widget_get_visible(c->pop)) { while (avvisi) avviso_via(((Avviso *)avvisi->data)->id); riempi(); for (GList *i = note; i; i = i->next) ((Nota *)i->data)->letta = TRUE; mostra_camp(); }
@@ -327,7 +327,7 @@ static void via(GtkWidget *w, Camp *c) { (void)w; if (camp == c) { camp = NULL; 
 GtkWidget *vetro_crea(VetroContesto *c)
 {
     Camp *k = g_new0(Camp, 1); k->b = vetro_pulsante(NULL, 0, T("Notifiche", "Notifications")); k->img = figura("notification-symbolic", c->icona); k->punto = gtk_event_box_new(); classe(k->punto, "pallino"); GtkWidget *o = gtk_overlay_new();
-    durata = CLAMP(vetro_numero(c, "durata", 5), 1, 60); larghezza = CLAMP(vetro_numero(c, "larghezza", 350), 200, 800); zitte_intero = vetro_si(c, "schermo_intero", TRUE); g_free(posizione); posizione = vetro_testo(c, "posizione", "alto-destra");
+    durata = CLAMP(vetro_numero(c, "durata", 5), 1, 60); larghezza = vetro_px(CLAMP(vetro_numero(c, "larghezza", 350), 200, 800)); zitte_intero = vetro_si(c, "schermo_intero", TRUE); g_free(posizione); posizione = vetro_testo(c, "posizione", "alto-destra");
     gtk_container_add(GTK_CONTAINER(o), k->img); gtk_widget_set_halign(k->punto, GTK_ALIGN_END); gtk_widget_set_valign(k->punto, GTK_ALIGN_START); gtk_widget_set_no_show_all(k->punto, TRUE); gtk_overlay_add_overlay(GTK_OVERLAY(o), k->punto); gtk_overlay_set_overlay_pass_through(GTK_OVERLAY(o), k->punto, TRUE); gtk_widget_set_valign(o, GTK_ALIGN_CENTER); gtk_container_add(GTK_CONTAINER(k->b), o);
     g_object_set_data(G_OBJECT(k->b), "camp", k); camp = k; copie++; if (spegni_id) { g_source_remove(spegni_id); spegni_id = 0; }
     g_signal_connect(k->b, "clicked", G_CALLBACK(apri), NULL); g_signal_connect(k->b, "destroy", G_CALLBACK(via), k); vetro_azione("notifiche", k->b, apri); vetro_azione("non-disturbare", k->b, non_disturbare); vetro_su_stato(k->b, cambiato);

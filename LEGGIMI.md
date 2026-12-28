@@ -17,7 +17,7 @@ Scritta in C, con una regola sola: tutto risponde subito e da fermo non consuma 
 
 ## Installare
 
-Serve XFCE 4.16 o successivo, su X11. Dentro la sessione XFCE, senza `sudo`: scarica `vetro-1.0.0-x86_64.tar.xz` dalla
+Serve XFCE 4.16 o successivo, su X11. Dentro la sessione XFCE, senza `sudo`: scarica `vetro-1.1.0-x86_64.tar.xz` dalla
 [pagina Releases](../../releases), estrailo, apri un terminale nella cartella ed esegui:
 
     ./install.sh
@@ -62,7 +62,9 @@ iniziale della parola per aprire qualcosa. Maiusc in più dà la variante. Ctrl+
 | Alt + Tab | Passa da una finestra all'altra, con miniature |
 | Ctrl + Alt + ← / → | Spazio precedente / successivo (con Maiusc porta con sé la finestra) |
 | Ctrl + Alt + ↑ / ↓ | Tutte le finestre insieme / la scrivania |
-| Alt + 1…9 del tastierino | Vai a quello spazio |
+| Ctrl + 1…4 | Vai a quello spazio |
+| Alt + − | Chiudi la finestra |
+| Alt + F9 / F10 / F11 | Riduci a icona / ingrandisci / schermo intero |
 
 Il tastierino è la mappa dello schermo, con BlocNum acceso o spento:
 
@@ -71,7 +73,7 @@ Il tastierino è la mappa dello schermo, con BlocNum acceso o spento:
 | 7 angolo | 8 metà sopra | 9 angolo |
 | 4 metà sinistra; di nuovo un terzo, poi due terzi | 5 al centro; di nuovo il terzo centrale | 6 come 4, a destra |
 | 1 angolo | 2 metà sotto | 3 angolo |
-| 0 com'era prima | Invio tutto lo spazio | + / − allarga e stringe, con le vicine (anche quelli della tastiera normale) |
+| 0 com'era prima | Invio tutto lo spazio | + / − allarga e stringe, con le vicine |
 
 | Ctrl + Alt + | Azione |
 |---|---|
@@ -81,15 +83,22 @@ Il tastierino è la mappa dello schermo, con BlocNum acceso o spento:
 | L, H | Blocca lo schermo, legenda dei tasti |
 | 1…4 / 0 sopra le lettere | Ambiente / ambiente di base (Maiusc + 1…4: disposizioni salvate) |
 
-Senza tastierino: Alt + Maiusc + frecce per le metà. Stamp, Alt + Stamp e Maiusc + Stamp catturano un'area, la finestra, lo schermo.
+**Ogni azione ha un solo tasto**: con due, il gestore delle finestre di XFCE ne ascolta uno a caso. Perciò l'installazione toglie tutte le
+scorciatoie di prima (anche le tue personali) e mette queste; ne resta una copia. Dei tasti di prima si tengono i comandi di terminale, file e
+blocco e i tasti speciali non usati da Vetro (posta, calcolatrice...).
+
+Sui portatili le metà stanno su Alt + Maiusc + frecce e + / − sono quelli della tastiera normale; `VETRO_TASTIERINO=si vetro-tasti applica`
+(o `no`) forza la scelta. Stamp, Alt + Stamp e Maiusc + Stamp catturano un'area, la finestra, lo schermo.
 Alt + trascina sposta una finestra (ai bordi si aggancia); col tasto destro la ridimensiona.
 
 `vetro-tasti annulla` rimette le scorciatoie che c'erano prima di questo schema, `vetro-tasti applica` lo riattiva.
-In una macchina virtuale il computer ospite può trattenere + e − del tastierino: usa quelli della tastiera normale.
+In una macchina virtuale + e − sono quelli della tastiera normale, perché il computer ospite può trattenere quelli del tastierino.
+Ctrl + 1…4 in alcuni browser cambia scheda: qui vince lo spazio di lavoro (nei browser resta Ctrl + Tab).
 Lo schema spegne anche Ctrl+Alt+Backspace, che chiuderebbe di colpo la sessione.
 Alcuni editor (JetBrains, VS Code) usano combinazioni con Ctrl+Alt: quelle dello schema hanno la precedenza.
 
-Per cambiarli: tasto destro sul pannello, "Personalizza il pannello", scheda "Scorciatoie"
+Per cambiarli: tasto destro sul pannello, "Personalizza il pannello", scheda "Scorciatoie": ci sono
+tutte le azioni di XFCE e di Vetro (spazi da 1 a 12 compresi), divise in gruppi, con la ricerca e i tuoi comandi personali
 (oppure `vetro-pannello --preferenze scorciatoie`). In alternativa, Impostazioni > Tastiera >
 Scorciatoie applicazioni, con comandi come `~/.local/bin/vetro-finestre centro`.
 `vetro-finestre` senza argomenti elenca tutte le posizioni.
@@ -143,7 +152,7 @@ programmi. Si apre dal menu, dal tasto destro sul pannello o con `vetro-pannello
 - **Profili:** batteria, gioco, presentazione. Si sommano all'ambiente; gioco e presentazione finiscono con la sessione.
 - **Emergenza:** se il pannello cade tre volte in un minuto riparte senza il plugin responsabile o, se non si capisce quale sia, con uno essenziale. Il triangolo rosso spiega e
   permette di riprovare. La configurazione non viene toccata.
-- **Prove:** `prove/isola.sh NOME` prova un plugin in uno schermo a parte (notifiche, controlli, musica, cattura, disposizioni, finestre, orologio, meteo, calcoli, vive, alttab, modi, colori, emergenza, preferenze, tasti, stress).
+- **Prove:** `prove/isola.sh NOME` prova un plugin in uno schermo a parte (notifiche, controlli, musica, cattura, disposizioni, finestre, orologio, meteo, calcoli, vive, alttab, modi, colori, emergenza, preferenze, tasti, schema, unico, temperatura, grandezza, stress).
   `stress` prova tutto con sequenze casuali ripetibili: vedi [docs/development.md](docs/development.md).
 - **Tempo di risposta:** nella pagina Aspetto. Con 0, il valore di base, clic e cursore hanno effetto subito: le
   evidenziazioni non sfumano, i sottomenu del pannello si aprono senza attesa e i suoi pulsanti agiscono alla pressione. Negli altri programmi

@@ -14,7 +14,7 @@ The same plugin can appear more than once with a suffix: `script:mail`, `script:
 
 | Plugin | What it does | Options |
 |---|---|---|
-| `menu` | Applications, files, calculations, emoji | `icona`, `testo` (text next to it), `larghezza`, `altezza`, `cerca_file` (search files), `cartelle` (folders to search), `calcoli`, `tasto_super` (open with Super) |
+| `menu` | Applications, files, calculations, emoji, and a button for the XFCE Settings Manager | `icona`, `testo` (text next to it), `larghezza`, `altezza`, `cerca_file` (search files), `cartelle` (folders to search), `calcoli`, `tasto_super` (open with Super) |
 | `lanciatori` | Program launchers | `applicazioni`: `.desktop` names, comma separated |
 | `spazi` | Workspaces | `stile`: `numeri` or `pallini` (dots); `animazione`; `passo` |
 | `finestre` | Open windows, with thumbnails | `titoli`: `attiva`, `tutti`, `nessuno`; `animazioni`; `tutti_gli_spazi`; `larghezza`; `anteprime` |
@@ -24,12 +24,13 @@ The same plugin can appear more than once with a suffix: `script:mail`, `script:
 | `controlli` | Wi-Fi, Bluetooth, volume, brightness, night light | `luce`: `a mano` (by hand), `tramonto` (sunset), `orario` (schedule); `luce_da`, `luce_a`; `calore` |
 | `ambienti` | Environments and profiles | `nome` |
 | `sistema` | CPU and memory | `stile`: `testo`, `barre`, `anelli`, `grafico` (text, bars, rings, graph); `valori`; `mostra`: `entrambi`, `processore`, `memoria`; `ogni` (seconds); `colore_cpu`, `colore_ram` |
+| `temperatura` | CPU and graphics card temperature; appears only if there are sensors | `mostra`: `entrambi`, `processore`, `grafica`; `nomi` (write CPU and GPU); `gradi`: `celsius`, `fahrenheit`; `ogni` (seconds); `caldo`, `rovente` (orange and red from, in °C) |
 | `musica` | What is playing; appears only when something is | `titolo`; `larghezza`; `copertine_rete` (download covers) |
 | `disposizioni` | Saved window layouts | `spazi` (restore the workspace too) |
 | `appunti` | Clipboard history | `quante` (how many); `immagini`; `incolla` (paste at once); `ricorda` (keep pinned texts on disk) |
 | `legenda` | The keys in use | `colonne`; `altre` (custom shortcuts too) |
 | `meteo` | Weather | `temperatura`; `gradi`: `celsius`, `fahrenheit`; `aggiorna` (minutes) |
-| `orologio` | Clock, calendar, events, timer | `formato`; `suggerimento` (tooltip); `eventi`; `timer`; `suono` |
+| `orologio` | Clock, calendar, events, timer | `formato`; `grandezza` (size, in %); `suggerimento` (tooltip); `eventi`; `timer`; `suono` |
 | `notifiche` | Notifications, replacing XFCE's | `posizione`; `durata`; `larghezza`; `schermo_intero` (silent in full screen) |
 | `sessione` | Lock, suspend, log out, restart, shut down | |
 | `script` | The output of any command | `comando`; `ogni` (seconds, 0 = once); `icona`; `clic` (command on click) |
@@ -89,6 +90,7 @@ From [`src/vetro-plugin.h`](../src/vetro-plugin.h):
 | Function | Use |
 |---|---|
 | `vetro_testo`, `vetro_numero`, `vetro_si` | Read an option: text (free it with `g_free`), number, yes/no |
+| `vetro_px` | A size in pixels, enlarged like the rest of the panel (`ingrandimento`) |
 | `vetro_pulsante` | A flat button in the style of the panel |
 | `vetro_popup`, `vetro_popup_alterna`, `vetro_popup_chiudi` | A popup anchored to a widget: create, toggle, close |
 | `vetro_azione` | Register an action callable with `vetro-pannello --NAME` |

@@ -12,10 +12,12 @@
 G_MODULE_EXPORT const char vetro_nome[] = D("Orologio", "Clock");
 G_MODULE_EXPORT const char vetro_opzioni[] =
     D("formato|testo|%H:%M|Formato dell'ora\n"
+    "grandezza|scala 80 200 5|120|Grandezza dell'ora, rispetto al resto (%)\n"
     "suggerimento|testo|%A %-d %B %Y|Formato al passaggio del mouse\n"
     "eventi|si-no|si|Mostra gli eventi del calendario\n"
     "timer|si-no|si|Timer nel foglio\n"
     "suono|si-no|si|Suona quando il timer finisce", "formato|testo|%H:%M|Time format\n"
+        "grandezza|scala 80 200 5|120|Size of the time, relative to the rest (%)\n"
         "suggerimento|testo|%A %-d %B %Y|Format on hover\n"
         "eventi|si-no|si|Show calendar events\n"
         "timer|si-no|si|Timer in the popup\n"
@@ -81,7 +83,7 @@ static void mostra_giorno(Orol *o)
     GDateTime *d = scelto(o), *f = g_date_time_add_days(d, 1); gint64 da = g_date_time_to_unix(d), a = g_date_time_to_unix(f); char *t = g_date_time_format(d, "%A %-d %B"); int n = 0; if (*t) *t = g_ascii_toupper(*t); gtk_label_set_text(GTK_LABEL(o->giorno), t); g_free(t); svuota_cassa(o->lista);
     for (guint i = 0; o->ev && i < o->ev->len; i++) {
         Ev *e = o->ev->pdata[i]; if (e->da >= a || (e->a <= da && !(e->a == e->da && e->da >= da))) continue; if (++n > 6) continue;
-        GtkWidget *b = gtk_button_new(), *x = cassa(FALSE, 9), *q = gtk_drawing_area_new(), *v = cassa(TRUE, 0); gtk_widget_set_size_request(q, 3, 26); g_signal_connect(q, "draw", G_CALLBACK(bollo), &e->k); metti_in(x, q, FALSE); char *ora = NULL;
+        GtkWidget *b = gtk_button_new(), *x = cassa(FALSE, 9), *q = gtk_drawing_area_new(), *v = cassa(TRUE, 0); gtk_widget_set_size_request(q, 3, vetro_px(26)); g_signal_connect(q, "draw", G_CALLBACK(bollo), &e->k); metti_in(x, q, FALSE); char *ora = NULL;
         if (!e->tutto) { GDateTime *u = g_date_time_new_from_unix_local(MAX(e->da, da)), *z = g_date_time_new_from_unix_local(e->a); char *p = g_date_time_format(u, "%H:%M"), *s = e->a > a + 86400 ? g_date_time_format(z, "%-d %b") : e->a > a ? g_strdup(T("domani", "tomorrow")) : g_date_time_format(z, "%H:%M"); ora = e->a > e->da ? g_strdup_printf("%s – %s", p, s) : g_strdup(p); g_free(p); g_free(s); g_date_time_unref(u); g_date_time_unref(z); }
         char *s = g_strdup_printf("%s%s%s", ora ? ora : T("Tutto il giorno", "All day"), *e->luogo ? "  ·  " : "", e->luogo); metti_in(v, scritta(*e->tit ? e->tit : T("Senza titolo", "Untitled"), "forte"), FALSE); metti_in(v, scritta(s, "nota"), FALSE); metti_in(x, v, TRUE); gtk_container_add(GTK_CONTAINER(b), x); classe(b, "tasto-piano"); classe(b, "riga-evento"); gtk_widget_set_can_focus(b, FALSE); g_signal_connect(b, "clicked", G_CALLBACK(apri_cal), o); metti_in(o->lista, b, FALSE); g_free(s); g_free(ora);
     }
@@ -111,9 +113,9 @@ static void clic(GtkWidget *b, Orol *o)
         o->pop = vetro_popup(contesto_di(b), b); GtkWidget *x = cassa(TRUE, 8), *y; gtk_container_add(GTK_CONTAINER(o->pop), x); metti_in(x, o->cal = gtk_calendar_new(), FALSE); o->lista = cassa(TRUE, 1); o->giorno = scritta("", "titolo");
         if (o->eventi) { y = cassa(FALSE, 6); GtkWidget *q = tasto_piano("x-office-calendar-symbolic", NULL, T("Apri il calendario", "Open the calendar")); g_signal_connect(q, "clicked", G_CALLBACK(apri_cal), o); metti_in(y, o->giorno, TRUE); metti_in(y, q, FALSE); metti_in(x, y, FALSE); metti_in(x, o->lista, FALSE); g_signal_connect_swapped(o->cal, "day-selected", G_CALLBACK(mostra_giorno), o); g_signal_connect_swapped(o->cal, "month-changed", G_CALLBACK(leggi_mese), o); }
         else { butta(o->lista); butta(o->giorno); o->lista = o->giorno = NULL; }
-        o->fermo = cassa(FALSE, 5); o->corre = cassa(FALSE, 5); static const int M[] = { 5, 10, 25 }; metti_in(o->fermo, figura("alarm-symbolic", 16), FALSE); for (int i = 0; i < 3; i++) { char t[16]; g_snprintf(t, sizeof t, "%d min", M[i]); GtkWidget *q = tasto_piano(NULL, t, T("Avvia il timer", "Start the timer")); classe(q, "pieno"); g_signal_connect(q, "clicked", G_CALLBACK(su_minuti), GINT_TO_POINTER(M[i])); metti_in(o->fermo, q, FALSE); }
+        o->fermo = cassa(FALSE, 5); o->corre = cassa(FALSE, 5); static const int M[] = { 5, 10, 25 }; metti_in(o->fermo, figura("alarm-symbolic", vetro_px(16)), FALSE); for (int i = 0; i < 3; i++) { char t[16]; g_snprintf(t, sizeof t, "%d min", M[i]); GtkWidget *q = tasto_piano(NULL, t, T("Avvia il timer", "Start the timer")); classe(q, "pieno"); g_signal_connect(q, "clicked", G_CALLBACK(su_minuti), GINT_TO_POINTER(M[i])); metti_in(o->fermo, q, FALSE); }
         o->campo = gtk_entry_new(); gtk_entry_set_width_chars(GTK_ENTRY(o->campo), 6); gtk_entry_set_placeholder_text(GTK_ENTRY(o->campo), "1:30"); gtk_widget_set_tooltip_text(o->campo, T("Minuti, minuti:secondi, oppure 1h 20m. Invio lo avvia", "Minutes, minutes:seconds, or 1h 20m. Enter starts it")); g_signal_connect(o->campo, "activate", G_CALLBACK(su_campo), o); metti_in(o->fermo, o->campo, TRUE);
-        metti_in(o->corre, figura("alarm-symbolic", 16), FALSE); metti_in(o->corre, o->resta = scritta("", "titolo"), TRUE); GtkWidget *p = tasto_piano(NULL, "+1 min", NULL), *q = tasto_piano(NULL, T("Ferma", "Stop"), NULL); classe(p, "pieno"); classe(q, "pieno"); g_signal_connect(p, "clicked", G_CALLBACK(su_ancora), NULL); g_signal_connect(q, "clicked", G_CALLBACK(su_ferma), NULL); metti_in(o->corre, p, FALSE); metti_in(o->corre, q, FALSE);
+        metti_in(o->corre, figura("alarm-symbolic", vetro_px(16)), FALSE); metti_in(o->corre, o->resta = scritta("", "titolo"), TRUE); GtkWidget *p = tasto_piano(NULL, "+1 min", NULL), *q = tasto_piano(NULL, T("Ferma", "Stop"), NULL); classe(p, "pieno"); classe(q, "pieno"); g_signal_connect(p, "clicked", G_CALLBACK(su_ancora), NULL); g_signal_connect(q, "clicked", G_CALLBACK(su_ferma), NULL); metti_in(o->corre, p, FALSE); metti_in(o->corre, q, FALSE);
         gtk_widget_show_all(o->fermo); gtk_widget_show_all(o->corre); gtk_widget_set_no_show_all(o->fermo, TRUE); gtk_widget_set_no_show_all(o->corre, TRUE); y = cassa(FALSE, 0); metti_in(y, o->fermo, TRUE); metti_in(y, o->corre, TRUE); metti_in(x, y, FALSE); if (!o->timer) { gtk_widget_set_no_show_all(y, TRUE); gtk_widget_hide(y); } else riparti(o);
     }
     if (!gtk_widget_get_visible(o->pop)) {
@@ -129,7 +131,7 @@ GtkWidget *vetro_crea(VetroContesto *c)
 {
     Orol *o = g_new0(Orol, 1); char *q = compagno("vetro-eventi"); o->stop = g_cancellable_new();
     o->f = vetro_testo(c, "formato", c->verticale ? "%H\n%M" : "%H:%M"); o->s = vetro_testo(c, "suggerimento", "%A %-d %B %Y"); o->eventi = vetro_si(c, "eventi", TRUE) && g_file_test(q, G_FILE_TEST_IS_EXECUTABLE); o->timer = vetro_si(c, "timer", TRUE); o->suono = vetro_si(c, "suono", TRUE); g_free(q);
-    o->b = vetro_pulsante(NULL, 0, NULL); GtkWidget *x = cassa(c->verticale, c->verticale ? 3 : 8); o->l = gtk_label_new(NULL); o->conta = gtk_label_new(NULL); classe(o->conta, "conto"); gtk_widget_set_no_show_all(o->conta, TRUE); metti_in(x, o->l, TRUE); metti_in(x, o->conta, FALSE);
+    o->b = vetro_pulsante(NULL, 0, NULL); GtkWidget *x = cassa(c->verticale, c->verticale ? 3 : 8); o->l = gtk_label_new(NULL); classe(o->l, "ora"); PangoAttrList *al = pango_attr_list_new(); pango_attr_list_insert(al, pango_attr_scale_new(CLAMP(vetro_numero(c, "grandezza", 120), 50, 300) / 100.)); gtk_label_set_attributes(GTK_LABEL(o->l), al); pango_attr_list_unref(al); o->conta = gtk_label_new(NULL); classe(o->conta, "conto"); gtk_widget_set_no_show_all(o->conta, TRUE); metti_in(x, o->l, TRUE); metti_in(x, o->conta, FALSE);
     gtk_container_add(GTK_CONTAINER(o->b), x); g_object_set_data(G_OBJECT(o->b), "orol", o);
     g_signal_connect(o->b, "clicked", G_CALLBACK(clic), o); g_signal_connect(o->b, "destroy", G_CALLBACK(via), o); vetro_azione("calendario", o->b, apri);
     if ((o->tfd = timerfd_create(CLOCK_REALTIME, TFD_NONBLOCK | TFD_CLOEXEC)) >= 0) o->t = g_unix_fd_add(o->tfd, G_IO_IN, scatto, o);
